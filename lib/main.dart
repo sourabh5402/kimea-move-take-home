@@ -17,15 +17,21 @@ class KimiaApp extends StatelessWidget {
 }
 
 /// Navy frame: full-width top bar, sidebar below it, one white sheet for content.
-class DashboardShell extends StatelessWidget {
+class DashboardShell extends StatefulWidget {
   const DashboardShell({super.key});
+  @override
+  State<DashboardShell> createState() => _DashboardShellState();
+}
+
+class _DashboardShellState extends State<DashboardShell> {
+  bool collapsed = false;
   @override
   Widget build(BuildContext context) => Scaffold(
         body: Column(children: [
-          const _TopBar(),
+          _TopBar(collapsed: collapsed, onToggle: () => setState(() => collapsed = !collapsed)),
           Expanded(
             child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const _Sidebar(),
+              _Sidebar(collapsed: collapsed),
               Expanded(
                 child: Container(
                   margin: const EdgeInsets.fromLTRB(0, 0, 12, 16),
@@ -41,7 +47,9 @@ class DashboardShell extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.collapsed, required this.onToggle});
+  final bool collapsed;
+  final VoidCallback onToggle;
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 70,
@@ -54,6 +62,8 @@ class _TopBar extends StatelessWidget {
               Text('KIMIA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.5)),
               Text('Move RTM', style: TextStyle(color: K.shellTx, fontSize: 11, fontWeight: FontWeight.w500)),
             ]),
+            const SizedBox(width: 16),
+            _CollapseButton(collapsed: collapsed, onTap: onToggle),
             const Spacer(),
             _field(width: 420, child: const Row(children: [
               KIcon('search', size: 16, color: K.g6),
@@ -93,46 +103,111 @@ class _TopBar extends StatelessWidget {
         alignment: Alignment.centerLeft, child: child);
 }
 
+class _CollapseButton extends StatefulWidget {
+  const _CollapseButton({required this.collapsed, required this.onTap});
+  final bool collapsed;
+  final VoidCallback onTap;
+  @override
+  State<_CollapseButton> createState() => _CollapseButtonState();
+}
+
+class _CollapseButtonState extends State<_CollapseButton> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: widget.collapsed ? 'Expand menu' : 'Collapse menu',
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => hover = true),
+          onExit: (_) => setState(() => hover = false),
+          child: GestureDetector(
+            onTap: widget.onTap,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 34, height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: hover ? K.shell2 : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+              child: KIcon(widget.collapsed ? 'sidebar-expand' : 'sidebar-collapse', size: 18, color: hover ? K.g0 : K.shellTx),
+            ),
+          ),
+        ),
+      );
+}
+
 class _Sidebar extends StatelessWidget {
-  const _Sidebar();
+  const _Sidebar({required this.collapsed});
+  final bool collapsed;
   static const _items = [
     ('home-simple', 'Home'), ('chat-bubble', 'Messages'), ('list', 'Programs & templates'),
     ('gym', 'Exercise library'), ('book', 'Resources'), ('settings', 'Settings'),
   ];
   @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 236,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
-          child: Column(children: [
-            for (final (i, it) in _items.indexed)
-              Container(
-                height: 40, margin: const EdgeInsets.only(bottom: 2),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                decoration: BoxDecoration(color: i == 0 ? K.shell2 : null, borderRadius: BorderRadius.circular(10)),
-                child: Row(children: [
-                  KIcon(it.$1, size: 16, color: i == 0 ? K.accent : K.shellTx2),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(it.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: i == 0 ? Colors.white : K.shellTx, fontSize: 14, fontWeight: i == 0 ? FontWeight.w600 : FontWeight.w500))),
-                  if (it.$2 == 'Messages') ...[
-                    Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                        decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(7)),
-                        child: const Text('3', style: TextStyle(fontFamily: K.mono, fontSize: 13, color: K.g9))),
-                  ],
-                ]),
-              ),
-            const Spacer(),
-            const Row(children: [
-              CircleAvatar(radius: 17, backgroundColor: K.g2, child: Text('JE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.g9))),
-              SizedBox(width: 10),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Jordan Ellis, PT', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5)),
-                Text('Physical Therapist', style: TextStyle(color: K.shellTx, fontSize: 12)),
-              ])),
-            ]),
-          ]),
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        width: collapsed ? 72 : 236,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minWidth: 0,
+            maxWidth: collapsed ? 72 : 236,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (i, it) in _items.indexed) _item(i == 0, it.$1, it.$2),
+                const Spacer(),
+                collapsed
+                    ? const Tooltip(message: 'Jordan Ellis, PT', child: Center(child: _Avatar()))
+                    : const Row(children: [
+                        _Avatar(),
+                        SizedBox(width: 10),
+                        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text('Jordan Ellis, PT', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 13.5)),
+                          Text('Physical Therapist', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: K.shellTx, fontSize: 12)),
+                        ])),
+                      ]),
+              ]),
+            ),
+          ),
         ),
       );
+
+  Widget _item(bool active, String icon, String label) {
+    final glyph = KIcon(icon, size: 16, color: active ? K.accent : K.shellTx2);
+    final badge = label == 'Messages';
+    final box = Container(
+      height: 40, margin: const EdgeInsets.only(bottom: 2),
+      padding: EdgeInsets.symmetric(horizontal: collapsed ? 0 : 12),
+      decoration: BoxDecoration(color: active ? K.shell2 : null, borderRadius: BorderRadius.circular(10)),
+      child: collapsed
+          ? Center(
+              child: Stack(clipBehavior: Clip.none, children: [
+                glyph,
+                if (badge)
+                  Positioned(right: -5, top: -4, child: Container(width: 8, height: 8,
+                      decoration: BoxDecoration(color: K.accent, shape: BoxShape.circle, border: Border.all(color: K.shell, width: 1.5)))),
+              ]),
+            )
+          : Row(children: [
+              glyph,
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: active ? Colors.white : K.shellTx, fontSize: 14, fontWeight: active ? FontWeight.w600 : FontWeight.w500))),
+              if (badge)
+                Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+                    decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(7)),
+                    child: const Text('3', style: TextStyle(fontFamily: K.mono, fontSize: 13, color: K.g9))),
+            ]),
+    );
+    return collapsed ? Tooltip(message: label, waitDuration: const Duration(milliseconds: 300), child: box) : box;
+  }
+}
+
+class _Avatar extends StatelessWidget {
+  const _Avatar();
+  @override
+  Widget build(BuildContext context) => const CircleAvatar(
+      radius: 17, backgroundColor: K.g2, child: Text('JE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: K.g9)));
 }
 
 class _SheetPlaceholder extends StatelessWidget {

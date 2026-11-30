@@ -3,15 +3,14 @@ import '../data/demo_data.dart';
 import '../theme/tokens.dart';
 import '../widgets/icon.dart';
 
-/// Figma "Adherence": chart column (415) + Lowest adherence list (260), gap 45, right pad 36.
+/// Adherence: chart column (flexible, grows with the window) + Lowest adherence list (210), gap 36, right pad 32.
 class AdherenceSection extends StatelessWidget {
   const AdherenceSection({super.key});
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(right: 36),
+        padding: const EdgeInsets.only(right: 32),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            width: 415,
+          Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Text('Adherence', style: kt(17, 700, K.g9, spacing: -1)),
@@ -21,11 +20,11 @@ class AdherenceSection extends StatelessWidget {
               const SizedBox(height: 16),
               const _Headline(),
               const SizedBox(height: 14),
-              const SizedBox(width: 415, height: 260, child: _Chart()),
+              const SizedBox(height: 330, child: _Chart()),
             ]),
           ),
-          const SizedBox(width: 45),
-          const Expanded(child: _LowestList()),
+          const SizedBox(width: 36),
+          const _LowestList(),
         ]),
       );
 }
@@ -88,46 +87,48 @@ class _Headline extends StatelessWidget {
       ]);
 }
 
-/// Stacked columns, 8 sessions = 230px, bars 34 wide on a 55px pitch starting at x 40.
+/// Stacked columns. Plot is 300px tall for 8 sessions; bars share the width on an even pitch.
 class _Chart extends StatelessWidget {
   const _Chart();
-  static const plotH = 230.0, maxV = 8;
+  static const plotH = 300.0, maxV = 8, left = 30.0;
   @override
-  Widget build(BuildContext context) {
-    final children = <Widget>[];
-    for (var v = 0; v <= maxV; v += 2) {
-      final y = plotH - v / maxV * plotH;
-      children.add(Positioned(left: 30, right: 0, top: y, child: Container(height: 1, color: K.g2)));
-      children.add(Positioned(left: 8, top: y - 8, child: Text('$v', style: kt(11, 400, K.g6, mono: true))));
-    }
-    for (final (i, d) in adherenceDays.indexed) {
-      final x = 40.0 + i * 55;
-      final total = d.$2 / maxV * plotH, done = d.$3 / maxV * plotH;
-      children.add(Positioned(
-        left: x, top: plotH - total, width: 34, height: total,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Container(
-            color: K.dataLight,
-            alignment: Alignment.bottomCenter,
-            child: Container(height: done, color: K.data),
-          ),
-        ),
-      ));
-      children.add(Positioned(
-        left: x - 10, top: 240, width: 55,
-        child: Text(d.$1, textAlign: TextAlign.center, style: kt(12.5, 500, K.g6)),
-      ));
-    }
-    return Stack(clipBehavior: Clip.none, children: children);
-  }
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, c) {
+        final pitch = (c.maxWidth - left) / adherenceDays.length;
+        final barW = (pitch * .62).clamp(28.0, 52.0);
+        final children = <Widget>[];
+        for (var v = 0; v <= maxV; v += 2) {
+          final y = plotH - v / maxV * plotH;
+          children.add(Positioned(left: left, right: 0, top: y, child: Container(height: 1, color: K.g2)));
+          children.add(Positioned(left: 8, top: y - 8, child: Text('$v', style: kt(11, 400, K.g6, mono: true))));
+        }
+        for (final (i, d) in adherenceDays.indexed) {
+          final cx = left + pitch * (i + .5);
+          final total = d.$2 / maxV * plotH, done = d.$3 / maxV * plotH;
+          children.add(Positioned(
+            left: cx - barW / 2, top: plotH - total, width: barW, height: total,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                color: K.dataLight,
+                alignment: Alignment.bottomCenter,
+                child: Container(height: done, color: K.data),
+              ),
+            ),
+          ));
+          children.add(Positioned(
+            left: cx - pitch / 2, top: plotH + 10, width: pitch,
+            child: Text(d.$1, textAlign: TextAlign.center, style: kt(12.5, 500, K.g6)),
+          ));
+        }
+        return Stack(clipBehavior: Clip.none, children: children);
+      });
 }
 
 class _LowestList extends StatelessWidget {
   const _LowestList();
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: 260,
+        width: 210,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),

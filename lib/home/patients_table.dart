@@ -3,46 +3,110 @@ import 'package:flutter/material.dart';
 import '../data/demo_data.dart';
 import '../theme/tokens.dart';
 import '../widgets/icon.dart';
+import 'table_config.dart';
+import 'table_options_modal.dart';
 
-// Column widths from Figma "Header row": stripe 3, select 41, patient 200, billing 270,
-// active days 190, cycle start 150, alerts fill, more 44.
-const _wPatient = 200.0, _wBilling = 270.0, _wActive = 190.0, _wStart = 150.0, _wMore = 44.0;
-
-class PatientsSection extends StatelessWidget {
+class PatientsSection extends StatefulWidget {
   const PatientsSection({super.key});
   @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Text('Patients', style: kt(17, 700, K.g9, spacing: -1)),
-          const SizedBox(width: 10),
-          Expanded(child: Text('${patients.length} in your caseload', style: kt(13, 500, K.g6))),
-          const _Button('view-columns-3', 'Columns'),
-          const SizedBox(width: 10),
-          const _Button('filter', 'Filter'),
-        ]),
-        const SizedBox(height: 14),
-        const _HeaderRow(),
-        Container(height: 1, color: K.g3),
-        for (final p in patients) ...[
-          _PatientRow(p),
-          Container(height: 1, color: K.g2),
-        ],
-      ]);
+  State<PatientsSection> createState() => _PatientsSectionState();
+}
+
+class _PatientsSectionState extends State<PatientsSection> {
+  List<String> columns = defaultColumns;
+  TableFilters filters = const TableFilters();
+
+  Future<void> _open(OptionsTab tab) async {
+    final r = await showTableOptions(context, tab: tab, columns: columns, filters: filters);
+    if (r != null) setState(() { columns = r.$1; filters = r.$2; });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = patients.where(filters.matches).toList();
+    final cols = [for (final id in columns) allColumns.firstWhere((c) => c.id == id)];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Text('Patients', style: kt(17, 700, K.g9, spacing: -1)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            filters.count == 0 ? '${patients.length} in your caseload' : '${rows.length} of ${patients.length} match filters',
+            style: kt(13, 500, K.g6),
+          ),
+        ),
+        _Button('view-columns-3', 'Columns', onTap: () => _open(OptionsTab.columns)),
+        const SizedBox(width: 10),
+        _Button('filter', 'Filter', count: filters.count, onTap: () => _open(OptionsTab.filters)),
+      ]),
+      const SizedBox(height: 14),
+      LayoutBuilder(builder: (context, c) {
+        const fixed = 3 + 41 + 44.0;
+        final natural = fixed + cols.fold(0.0, (a, col) => a + col.width);
+        final width = natural < c.maxWidth ? c.maxWidth : natural;
+        // Spare width goes to the last column, as the Figma table does with Alerts.
+        final widths = [for (final col in cols) col.width];
+        if (widths.isNotEmpty) widths[widths.length - 1] += width - natural;
+        final table = SizedBox(
+          width: width,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _HeaderRow(cols, widths),
+            Container(height: 1, color: K.g3),
+            for (final p in rows) ...[
+              _PatientRow(p, cols, widths),
+              Container(height: 1, color: K.g2),
+            ],
+            if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 40),
+                child: Text('No patients match these filters.', textAlign: TextAlign.center, style: kt(13.5, 500, K.g6)),
+              ),
+          ]),
+        );
+        return natural <= c.maxWidth
+            ? table
+            : Scrollbar(child: SingleChildScrollView(scrollDirection: Axis.horizontal, child: table));
+      }),
+    ]);
+  }
 }
 
 class _Button extends StatelessWidget {
-  const _Button(this.icon, this.label);
+  const _Button(this.icon, this.label, {required this.onTap, this.count = 0});
   final String icon, label;
+  final VoidCallback onTap;
+  final int count;
   @override
-  Widget build(BuildContext context) => Container(
-        height: 34,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: K.g0, borderRadius: BorderRadius.circular(12), border: Border.all(color: K.g3)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          KIcon(icon, size: 16, color: K.g7),
-          const SizedBox(width: 8),
-          Text(label, style: kt(13.5, 600, K.g7)),
-        ]),
+  Widget build(BuildContext context) => GestureDetector(
+        onTap: onTap,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: K.g0,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: count > 0 ? K.navy : K.g3),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              KIcon(icon, size: 16, color: K.g7),
+              const SizedBox(width: 8),
+              Text(label, style: kt(13.5, 600, K.g7)),
+              if (count > 0) ...[
+                const SizedBox(width: 8),
+                Container(
+                  height: 18,
+                  constraints: const BoxConstraints(minWidth: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: K.navy, borderRadius: BorderRadius.circular(9)),
+                  child: Text('$count', style: kt(11, 600, K.g0, mono: true)),
+                ),
+              ],
+            ]),
+          ),
+        ),
       );
 }
 
@@ -55,74 +119,84 @@ Widget _checkbox() => Padding(
     );
 
 class _HeaderRow extends StatelessWidget {
-  const _HeaderRow();
-  static Widget _th(String label, {bool info = false}) => Row(children: [
-        Text(label, style: kt(12, 600, K.g6)),
-        if (info) ...[const SizedBox(width: 5), const KIcon('info-circle', size: 13, color: K.g6)],
-        const SizedBox(width: 5),
-        const KIcon('sort', size: 13, color: K.g5),
-      ]);
+  const _HeaderRow(this.cols, this.widths);
+  final List<ColumnDef> cols;
+  final List<double> widths;
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 40,
         child: Row(children: [
           const SizedBox(width: 3),
           _checkbox(),
-          SizedBox(width: _wPatient, child: _th('Patient')),
-          SizedBox(width: _wBilling, child: _th('Billing (CPT)', info: true)),
-          SizedBox(width: _wActive, child: _th('Active days in cycle')),
-          SizedBox(width: _wStart, child: _th('Cycle start')),
-          Expanded(child: _th('Alerts', info: true)),
-          const SizedBox(width: _wMore),
+          for (final (i, c) in cols.indexed)
+            SizedBox(
+              width: widths[i],
+              child: Row(children: [
+                Flexible(child: Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(12, 600, K.g6))),
+                if (c.info) ...[const SizedBox(width: 5), const KIcon('info-circle', size: 13, color: K.g6)],
+                const SizedBox(width: 5),
+                const KIcon('sort', size: 13, color: K.g5),
+                const SizedBox(width: 12),
+              ]),
+            ),
+          const SizedBox(width: 44),
         ]),
       );
 }
 
 class _PatientRow extends StatelessWidget {
-  const _PatientRow(this.p);
+  const _PatientRow(this.p, this.cols, this.widths);
   final Patient p;
+  final List<ColumnDef> cols;
+  final List<double> widths;
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 72,
         child: Row(children: [
           Container(width: 3, color: p.flagged ? K.bad : null),
           _checkbox(),
-          SizedBox(
-            width: _wPatient,
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name, style: kt(14, 700, K.g9)),
-              const SizedBox(height: 2),
-              Text('MRN ${p.mrn}', style: kt(11.5, 400, K.g6, mono: true)),
-            ]),
-          ),
-          SizedBox(
-            width: _wBilling,
-            child: Row(children: [
-              for (final (i, c) in p.cpts.indexed) ...[if (i > 0) const SizedBox(width: 5), CptPill(c)],
-            ]),
-          ),
-          SizedBox(width: _wActive, child: ActiveDays(p)),
-          SizedBox(width: _wStart, child: Text(p.start, style: kt(13, 400, K.g9, mono: true))),
-          Expanded(
-            child: Row(children: [
-              for (final (i, a) in p.alerts.indexed) ...[if (i > 0) const SizedBox(width: 10), _alertIcon(a)],
-            ]),
-          ),
-          const SizedBox(width: _wMore, child: Center(child: KIcon('more-vert', size: 18, color: K.g6))),
+          for (final (i, c) in cols.indexed) SizedBox(width: widths[i], child: _cell(c.id)),
+          const SizedBox(width: 44, child: Center(child: KIcon('more-vert', size: 18, color: K.g6))),
         ]),
       );
 
-  static Widget _alertIcon(Alert a) => switch (a) {
-        Alert.missedSession => const KIcon('calendar', size: 17, color: K.bad),
-        Alert.pain => const KIcon('fire-flame', size: 17, color: K.bad),
-        Alert.mood => const KIcon('emoji-sad', size: 17, color: K.bad),
-        Alert.sleep => const KIcon('half-moon', size: 17, color: K.data),
-        Alert.exercise => const KIcon('gym', size: 17, color: K.data),
-        Alert.device => const KIcon('smartphone-device', size: 17, color: K.data),
+  Widget _text(String t, {bool mono = false, Color color = K.g9}) =>
+      Text(t, maxLines: 1, overflow: TextOverflow.ellipsis, style: mono ? kt(13, 400, color, mono: true) : kt(13.5, 500, color));
+
+  Widget _cell(String id) => switch (id) {
+        'patient' => Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(p.name, style: kt(14, 700, K.g9)),
+            const SizedBox(height: 2),
+            Text('MRN ${p.mrn}', style: kt(11.5, 400, K.g6, mono: true)),
+          ]),
+        'billing' => Row(children: [
+            for (final (i, c) in p.cpts.indexed) ...[if (i > 0) const SizedBox(width: 6), CptPill(c)],
+          ]),
+        'active' => ActiveDays(p),
+        'start' => _text(p.start, mono: true),
+        'alerts' => Row(children: [
+            for (final (i, a) in p.alerts.indexed) ...[
+              if (i > 0) const SizedBox(width: 10),
+              KIcon(alertIcon(a), size: 17, color: switch (a) {
+                Alert.missedSession || Alert.pain || Alert.mood => K.bad,
+                _ => K.data,
+              }),
+            ],
+          ]),
+        'mrn' => _text(p.mrn, mono: true),
+        'first' => _text(p.firstName),
+        'last' => _text(p.lastName),
+        'onboard' => _text(p.onboarded, mono: true),
+        'billed' => _text(p.lastBilled ?? '—', mono: true, color: p.lastBilled == null ? K.g5 : K.g9),
+        'status' => _text(statusLabel(p.status)),
+        'end' => _text(p.cycleEnd, mono: true),
+        'pain' => _text(p.alerts.contains(Alert.pain) ? '8 / 10' : '3 / 10', mono: true),
+        'adherence' => _text('${(p.active * 100 / (p.elapsed == 0 ? 1 : p.elapsed)).round().clamp(0, 100)}%', mono: true),
+        _ => _text('—', color: K.g5),
       };
 }
 
-/// CPT pill: 24 high, radius 12, padding 8/10, 13px status glyph, Fira 12/500.
+/// CPT pill: 28 high, radius 14, padding 10/12, 15px status glyph, Fira 13/500 (scaled up from Figma's 24px).
 class CptPill extends StatelessWidget {
   const CptPill(this.cpt, {super.key});
   final Cpt cpt;
@@ -135,24 +209,24 @@ class CptPill extends StatelessWidget {
       CptState.notStarted || CptState.notEligible || CptState.billed => (K.g1, K.g6),
     };
     final glyph = switch (cpt.state) {
-      CptState.done => KIcon('check-circle', size: 13, color: fg),
-      CptState.notEligible => KIcon('xmark-circle', size: 13, color: fg),
-      CptState.billed => KIcon('page', size: 13, color: fg),
-      _ => CustomPaint(size: const Size(13, 13), painter: _Ring(fg, cpt.fraction)),
+      CptState.done => KIcon('check-circle', size: 15, color: fg),
+      CptState.notEligible => KIcon('xmark-circle', size: 15, color: fg),
+      CptState.billed => KIcon('page', size: 15, color: fg),
+      _ => CustomPaint(size: const Size(15, 15), painter: _Ring(fg, cpt.fraction)),
     };
     return Container(
-      height: 24,
-      padding: const EdgeInsets.only(left: 8, right: 10),
+      height: 28,
+      padding: const EdgeInsets.only(left: 9, right: 11),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         border: cpt.state == CptState.notStarted ? Border.all(color: K.g3) : null,
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         glyph,
-        const SizedBox(width: 5),
+        const SizedBox(width: 6),
         Text(cpt.code,
-            style: kt(12, 500, fg, mono: true,
+            style: kt(13, 500, fg, mono: true,
                 deco: cpt.state == CptState.notEligible ? TextDecoration.lineThrough : null)),
       ]),
     );
@@ -166,7 +240,7 @@ class _Ring extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    const r = 4.64;
+    const r = 5.4;
     final p = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
