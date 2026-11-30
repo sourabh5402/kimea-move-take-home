@@ -80,9 +80,12 @@ class _PatientsSectionState extends State<PatientsSection> {
         const fixed = 3 + 41 + 44.0;
         final natural = fixed + cols.fold(0.0, (a, col) => a + col.width);
         final width = natural < c.maxWidth ? c.maxWidth : natural;
-        // Spare width goes to the last column, as the Figma table does with Alerts.
+        // Spare width is shared across all columns in proportion, so the table fills the sheet.
         final widths = [for (final col in cols) col.width];
-        if (widths.isNotEmpty) widths[widths.length - 1] += width - natural;
+        final spare = width - natural, base = widths.fold(0.0, (a, w) => a + w);
+        for (var i = 0; i < widths.length; i++) {
+          widths[i] += spare * widths[i] / base;
+        }
         final table = SizedBox(
           width: width,
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -286,7 +289,7 @@ class _HeaderRow extends StatelessWidget {
   final List<double> widths;
   @override
   Widget build(BuildContext context) => SizedBox(
-        height: 40,
+        height: 46,
         child: Row(children: [
           const SizedBox(width: 3),
           _checkbox(),
@@ -294,10 +297,10 @@ class _HeaderRow extends StatelessWidget {
             SizedBox(
               width: widths[i],
               child: Row(children: [
-                Flexible(child: Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(12, 600, K.g6))),
+                Flexible(child: Text(c.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, 600, K.g7))),
                 if (c.info) ...[const SizedBox(width: 5), InfoLegend(c.id)],
                 const SizedBox(width: 5),
-                const KIcon('sort', size: 13, color: K.g5),
+                const KIcon('sort', size: 15, color: K.g5),
                 const SizedBox(width: 12),
               ]),
             ),
@@ -376,10 +379,11 @@ class _PatientRowState extends State<_PatientRow> {
         'alerts' => Row(children: [
             for (final (i, a) in p.alerts.indexed) ...[
               if (i > 0) const SizedBox(width: 10),
-              KIcon(alertIcon(a), size: 17, color: switch (a) {
-                Alert.missedSession || Alert.pain || Alert.mood => K.bad,
-                _ => K.data,
-              }),
+              Tooltip(
+                message: alertLabel(a),
+                waitDuration: const Duration(milliseconds: 300),
+                child: KIcon(alertIcon(a), size: 17, color: alertColor(a)),
+              ),
             ],
           ]),
         'mrn' => _text(p.mrn, mono: true),

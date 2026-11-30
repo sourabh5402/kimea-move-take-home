@@ -25,41 +25,66 @@ class _InfoLegendState extends State<InfoLegend> {
         exitDuration: const Duration(milliseconds: 80),
         decoration: BoxDecoration(
           color: K.g0,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: K.g3),
-          boxShadow: [BoxShadow(color: K.shell.withAlpha(0x2E), blurRadius: 32, offset: const Offset(0, 12))],
+          boxShadow: [
+            BoxShadow(color: K.shell.withAlpha(0x1F), blurRadius: 40, offset: const Offset(0, 16)),
+            BoxShadow(color: K.shell.withAlpha(0x0F), blurRadius: 6, offset: const Offset(0, 2)),
+          ],
         ),
         child: MouseRegion(
           cursor: SystemMouseCursors.help,
           onEnter: (_) => setState(() => hover = true),
           onExit: (_) => setState(() => hover = false),
-          child: KIcon('info-circle', size: 13, color: hover ? K.navy : K.g6),
+          child: KIcon('info-circle', size: 15, color: hover ? K.navy : K.g6),
         ),
       );
 
-  static Widget _card(String id) => DefaultTextStyle(
-        style: kt(12.5, 500, K.g7),
-        child: Container(
-          width: 320,
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: switch (id) {
-            'billing' => _billing(),
-            'active' => _active(),
-            'alerts' => _alerts(),
-            'status' => _status(),
-            _ => const <Widget>[],
-          }),
+  /// Card: a sand header band (icon tile, title, one short line), then the legend body.
+  static Widget _card(String id) {
+    final (icon, title, sub, body) = switch (id) {
+      'billing' => ('page', 'Billing (CPT)', 'One pill per RTM code this cycle', _billing()),
+      'active' => ('calendar', 'Active days in cycle', 'Active days out of days elapsed', _active()),
+      'alerts' => ('bell', 'Alerts', 'What each icon means', _alerts()),
+      'status' => ('check-circle', 'Billing status', 'Where the cycle stands', _status()),
+      _ => ('info-circle', '', '', const <Widget>[]),
+    };
+    return DefaultTextStyle(
+      style: kt(12.5, 500, K.g7),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: id == 'alerts' ? 344 : 330,
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Container(
+              color: K.sandTint,
+              padding: const EdgeInsets.fromLTRB(14, 12, 16, 12),
+              child: Row(children: [
+                Container(
+                  width: 32, height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: K.g0, borderRadius: BorderRadius.circular(9), border: Border.all(color: K.g3)),
+                  child: KIcon(icon, size: 16, color: K.navy),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, style: kt(14, 700, K.g9)),
+                    Text(sub, style: kt(12, 500, K.g6)),
+                  ]),
+                ),
+              ]),
+            ),
+            Container(height: 1, color: K.g2),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: body),
+            ),
+          ]),
         ),
-      );
-
-  static Widget _title(String t, String sub) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(t, style: kt(14, 700, K.g9)),
-          const SizedBox(height: 2),
-          Text(sub, style: kt(12.5, 500, K.g6)),
-        ]),
-      );
+      ),
+    );
+  }
 
   static Widget _sub(String t) => Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 6),
@@ -82,7 +107,6 @@ class _InfoLegendState extends State<InfoLegend> {
   static Widget _divider() => Padding(padding: const EdgeInsets.only(top: 8), child: Container(height: 1, color: K.g2));
 
   static List<Widget> _billing() => [
-        _title('Billing (CPT)', 'One pill per RTM code this cycle. The pill shows where that code stands.'),
         _row(const CptPill(Cpt('98977', CptState.progress, .55)), 'In progress', 'ring fills toward the requirement'),
         _row(const CptPill(Cpt('98977', CptState.atRisk, .3)), 'At risk', 'may miss it by cycle end'),
         _row(const CptPill(Cpt('98980', CptState.notStarted, .04)), 'Not started'),
@@ -105,7 +129,6 @@ class _InfoLegendState extends State<InfoLegend> {
       : Container(width: 22, height: 8, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(4)));
 
   static List<Widget> _active() => [
-        _title('Active days in cycle', 'Days with a completed session, out of days elapsed in the 30-day cycle.'),
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(color: K.sandTint, borderRadius: BorderRadius.circular(10), border: Border.all(color: K.g2)),
@@ -124,29 +147,27 @@ class _InfoLegendState extends State<InfoLegend> {
         _row(Text('Ends …', style: kt(11.5, 450, K.g6, mono: true)), 'Cycle end date, once the target is met or out of reach', null, 64),
       ];
 
+  /// Two columns of colour-coded icons, two words each.
   static List<Widget> _alerts() => [
-        _title('Alerts', 'Signals from sessions and check-ins. Red needs a look today; blue is worth watching.'),
-        for (final a in Alert.values)
-          _row(
-            KIcon(alertIcon(a), size: 17, color: switch (a) {
-              Alert.missedSession || Alert.pain || Alert.mood => K.bad,
-              _ => K.data,
-            }),
-            alertLabel(a),
-            switch (a) {
-              Alert.missedSession => 'missed a scheduled session',
-              Alert.pain => 'pain 7/10 or higher',
-              Alert.mood => 'low mood in check-in',
-              Alert.sleep => 'poor sleep reported',
-              Alert.exercise => 'struggled with an exercise',
-              Alert.device => 'app not opened in 3+ days',
-            },
-            28,
-          ),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          for (final a in Alert.values)
+            SizedBox(
+              width: 150,
+              child: Row(children: [
+                Container(
+                  width: 30, height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(color: alertTint(a), shape: BoxShape.circle),
+                  child: KIcon(alertIcon(a), size: 16, color: alertColor(a)),
+                ),
+                const SizedBox(width: 9),
+                Expanded(child: Text(alertLabel(a), style: kt(12.5, 600, K.g9))),
+              ]),
+            ),
+        ]),
       ];
 
   static List<Widget> _status() => [
-        _title('Billing status', 'Where this patient’s RTM cycle stands for billing.'),
         for (final (s, c, d) in const [
           (BillingStatus.readyToBill, K.ok, '16+ active days reached'),
           (BillingStatus.onTrack, K.data, 'likely to reach 16 by cycle end'),

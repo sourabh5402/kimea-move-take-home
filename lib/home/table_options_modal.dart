@@ -88,7 +88,7 @@ class _FiltersModalState extends State<_FiltersModal> {
   late bool flagged = widget.initial.flaggedOnly;
 
   TableFilters get _current =>
-      TableFilters(status: {...status}, alerts: {...alerts}, onboarding: {...onboarding}, endsWithin: endsWithin, flaggedOnly: flagged);
+      TableFilters(status: {...status}, alerts: {...alerts}, onboarding: {...onboarding}, endsWithin: endsWithin, flaggedOnly: flagged, search: widget.initial.search);
 
   @override
   Widget build(BuildContext context) {
@@ -137,6 +137,7 @@ class _FiltersModalState extends State<_FiltersModal> {
               _Row(
                 label: alertLabel(a),
                 icon: alertIcon(a),
+                iconColor: alertColor(a),
                 count: patients.where((p) => p.alerts.contains(a)).length,
                 on: alerts.contains(a),
                 onTap: () => setState(() => alerts.contains(a) ? alerts.remove(a) : alerts.add(a)),
@@ -441,14 +442,21 @@ class _CategoryState extends State<_Category> {
           margin: const EdgeInsets.only(bottom: 2),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: a ? K.g0 : (hover ? K.g2 : K.g2.withAlpha(0)),
+            color: a ? K.chipBlue : (hover ? K.g2 : K.g2.withAlpha(0)),
             borderRadius: BorderRadius.circular(9),
-            border: Border.all(color: a ? K.g3 : K.g3.withAlpha(0)),
+            border: Border.all(color: a ? K.accent : K.accent.withAlpha(0)),
           ),
           child: Row(children: [
+            // Navy marker on the selected category.
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: 3, height: 18,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(color: a ? K.navy : K.navy.withAlpha(0), borderRadius: BorderRadius.circular(2)),
+            ),
             Expanded(
               child: Text(widget.label,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, a ? 700 : 500, a ? K.g9 : K.g7)),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, a ? 700 : 500, a ? K.navy : K.g7)),
             ),
             if (widget.count > 0) _CountBadge(widget.count),
           ]),
@@ -470,7 +478,9 @@ class _Row extends StatelessWidget {
     this.count,
     this.icon,
     this.dot,
+    this.iconColor,
   });
+  final Color? iconColor;
   final String label;
   final bool on, disabled, radio;
   final VoidCallback onTap;
@@ -490,7 +500,7 @@ class _Row extends StatelessWidget {
               Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
               const SizedBox(width: 8),
             ] else if (icon != null) ...[
-              KIcon(icon!, size: 15, color: K.g6),
+              KIcon(icon!, size: 15, color: iconColor ?? K.g6),
               const SizedBox(width: 8),
             ],
             Expanded(

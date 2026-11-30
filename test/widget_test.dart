@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimia_dashboard/main.dart';
 import 'package:kimia_dashboard/home/table_config.dart';
+import 'package:kimia_dashboard/data/demo_data.dart';
 
 void main() {
   setUpAll(() async {
@@ -74,6 +76,15 @@ void main() {
     await tester.tap(find.text('Priya Shah, PT'));
     await tester.pumpAndSettle();
     expect(find.text("12 in Priya's caseload"), findsOneWidget);
+
+    // Search: typing shows matches; picking one filters the table.
+    final first = patients.last.name.split(' ').first;
+    await tester.enterText(find.byType(TextField), first);
+    await tester.pumpAndSettle();
+    expect(find.text('Press Enter to show all matches'), findsOneWidget);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(find.text('Search: $first'), findsOneWidget);
 
     // Sidebar collapse hides the labels.
     await tester.tap(find.byTooltip('Collapse menu'));

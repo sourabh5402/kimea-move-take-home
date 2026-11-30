@@ -14,7 +14,7 @@ const columnGroups = ['Shown by default', 'From requirements', 'Billing & check-
 
 const allColumns = <ColumnDef>[
   ColumnDef('patient', 'Patient', 'Shown by default', width: 200, locked: true, note: 'Name and MRN'),
-  ColumnDef('billing', 'Billing (CPT)', 'Shown by default', width: 280, info: true),
+  ColumnDef('billing', 'Billing (CPT)', 'Shown by default', width: 340, info: true),
   ColumnDef('active', 'Active days in cycle', 'Shown by default', width: 200, info: true),
   ColumnDef('start', 'Cycle start', 'Shown by default', width: 140),
   ColumnDef('alerts', 'Alerts', 'Shown by default', width: 120, info: true),
@@ -51,6 +51,18 @@ String alertLabel(Alert a) => switch (a) {
       Alert.device => 'App not opened',
     };
 
+/// One colour per alert (all 3:1+ on white). Soft tint = the same hue at ~10%.
+Color alertColor(Alert a) => switch (a) {
+      Alert.missedSession => const Color(0xFFC0392B), // red
+      Alert.pain => const Color(0xFFD35400), // orange
+      Alert.mood => const Color(0xFF8E44AD), // purple
+      Alert.sleep => const Color(0xFF3F51B5), // indigo
+      Alert.exercise => const Color(0xFF0E8A7E), // teal
+      Alert.device => const Color(0xFF8A6D1F), // ochre
+    };
+
+Color alertTint(Alert a) => alertColor(a).withAlpha(0x1F);
+
 String alertIcon(Alert a) => switch (a) {
       Alert.missedSession => 'calendar',
       Alert.pain => 'fire-flame',
@@ -80,17 +92,19 @@ class TableFilters {
     this.onboarding = const {},
     this.endsWithin,
     this.flaggedOnly = false,
+    this.search = '',
   });
   final Set<BillingStatus> status;
   final Set<Alert> alerts;
   final Set<Onboarding> onboarding;
   final int? endsWithin; // cycle ends in the next N days
   final bool flaggedOnly;
+  final String search; // name or MRN, from the top-bar search
 
   static const endsWithinOptions = [7, 14, 21];
 
   int get count =>
-      status.length + alerts.length + onboarding.length + (endsWithin != null ? 1 : 0) + (flaggedOnly ? 1 : 0);
+      status.length + alerts.length + onboarding.length + (endsWithin != null ? 1 : 0) + (flaggedOnly ? 1 : 0) + (search.isEmpty ? 0 : 1);
 
   static int daysLeft(Patient p) => 30 - p.elapsed;
 
@@ -99,7 +113,13 @@ class TableFilters {
       (alerts.isEmpty || p.alerts.any(alerts.contains)) &&
       (onboarding.isEmpty || onboarding.contains(p.stage)) &&
       (endsWithin == null || (!p.ended && daysLeft(p) <= endsWithin!)) &&
-      (!flaggedOnly || p.flagged);
+      (!flaggedOnly || p.flagged) &&
+      (search.isEmpty || matchesSearch(p, search));
+
+  static bool matchesSearch(Patient p, String q) {
+    final t = q.trim().toLowerCase();
+    return p.name.toLowerCase().contains(t) || p.mrn.contains(t);
+  }
 
   TableFilters copyWith({
     Set<BillingStatus>? status,
@@ -107,6 +127,7 @@ class TableFilters {
     Set<Onboarding>? onboarding,
     int? Function()? endsWithin,
     bool? flaggedOnly,
+    String? search,
   }) =>
       TableFilters(
         status: status ?? this.status,
@@ -114,6 +135,7 @@ class TableFilters {
         onboarding: onboarding ?? this.onboarding,
         endsWithin: endsWithin != null ? endsWithin() : this.endsWithin,
         flaggedOnly: flaggedOnly ?? this.flaggedOnly,
+        search: search ?? this.search,
       );
 
   static Set<T> _toggle<T>(Set<T> s, T v) => s.contains(v) ? ({...s}..remove(v)) : {...s, v};
@@ -122,6 +144,7 @@ class TableFilters {
 
   /// One removable chip per active value: (label, filters without it).
   List<(String, TableFilters)> get chips => [
+        if (search.isNotEmpty) ('Search: $search', copyWith(search: '')),
         for (final v in onboarding) (onboardingLabel(v), copyWith(onboarding: _toggle(onboarding, v))),
         for (final v in status) (statusLabel(v), copyWith(status: _toggle(status, v))),
         for (final v in alerts) (alertLabel(v), copyWith(alerts: _toggle(alerts, v))),

@@ -75,12 +75,7 @@ class _TopBar extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 left: centre - groupW / 2, width: groupW, top: 0, bottom: 0,
                 child: Row(children: [
-                  _field(width: searchW, child: const Row(children: [
-                    KIcon('search', size: 16, color: K.g6),
-                    SizedBox(width: 8),
-                    Flexible(child: Text('Find a patient by name or MRN', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(color: K.g6, fontSize: 14))),
-                  ])),
-                  const SizedBox(width: gap),
+                  _SearchField(width: searchW),                  const SizedBox(width: gap),
                   const _ScopeMenu(width: scopeW),                ]),
               ),
             ]);
@@ -116,10 +111,6 @@ class _TopBar extends StatelessWidget {
         ]),
       );
 
-  static Widget _field({double? width, required Widget child}) => Container(
-        width: width, height: 38, padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(color: K.field, borderRadius: BorderRadius.circular(12)),
-        alignment: Alignment.centerLeft, child: child);
 }
 
 class _CollapseButton extends StatefulWidget {
@@ -316,7 +307,7 @@ class _ScopeMenuState extends State<_ScopeMenu> {
               width: widget.width,
               height: 38,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(color: hover || c.isOpen ? K.g0 : K.field, borderRadius: BorderRadius.circular(12)),
+              decoration: _topFieldDeco(hover || c.isOpen),
               child: Row(children: [
                 Expanded(
                   child: Text(_label,
@@ -501,7 +492,6 @@ class _AlertItemState extends State<_AlertItem> {
   @override
   Widget build(BuildContext context) {
     final u = widget.unread;
-    final urgent = widget.alert.index < 3;
     final initials = widget.name.split(' ').map((w) => w[0]).take(2).join();
     return MouseRegion(
       cursor: SystemMouseCursors.click,
@@ -518,7 +508,7 @@ class _AlertItemState extends State<_AlertItem> {
             Positioned(right: -4, bottom: -4, child: Container(
               width: 20, height: 20, alignment: Alignment.center,
               decoration: BoxDecoration(color: K.g0, shape: BoxShape.circle, border: Border.all(color: K.g2)),
-              child: KIcon(alertIcon(widget.alert), size: 12, color: urgent ? K.bad : K.data),
+              child: KIcon(alertIcon(widget.alert), size: 12, color: alertColor(widget.alert)),
             )),
           ]),
           const SizedBox(width: 14),
@@ -534,6 +524,158 @@ class _AlertItemState extends State<_AlertItem> {
             child: Text(widget.ago, style: kt(11.5, 500, K.g5)),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// Top-bar field look: hover/active turns white with a light-sky ring.
+BoxDecoration _topFieldDeco(bool active) => BoxDecoration(
+      color: active ? K.g0 : K.field,
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: active ? K.accent : K.field, width: 2),
+      boxShadow: active ? [BoxShadow(color: K.accent.withAlpha(0x66), blurRadius: 10)] : null,
+    );
+
+/// Patient search: type a name or MRN, pick from live matches in the current scope.
+/// Enter applies the text as a table filter; picking a patient filters to that name.
+class _SearchField extends StatefulWidget {
+  const _SearchField({required this.width});
+  final double width;
+  @override
+  State<_SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<_SearchField> {
+  final text = TextEditingController();
+  final focus = FocusNode();
+  final menu = MenuController();
+  bool hover = false;
+
+  @override
+  void initState() {
+    super.initState();
+    focus.addListener(() => setState(() {}));
+    text.addListener(() {
+      setState(() {});
+      text.text.trim().isEmpty || !focus.hasFocus ? menu.close() : menu.open();
+    });
+  }
+
+  @override
+  void dispose() {
+    text.dispose();
+    focus.dispose();
+    super.dispose();
+  }
+
+  void _apply(String q) {
+    menu.close();
+    text.clear();
+    focus.unfocus();
+    if (q.trim().isEmpty) return;
+    tableFilters.value = tableFilters.value.copyWith(search: q.trim());
+    final ctx = patientsSectionKey.currentContext;
+    if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, alignment: .02);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = text.text.trim();
+    final hits = q.isEmpty ? const <Patient>[] : patients.where((p) => TableFilters.matchesSearch(p, q)).take(6).toList();
+    final active = hover || focus.hasFocus;
+    return MenuAnchor(
+      controller: menu,
+      alignmentOffset: const Offset(0, 8),
+      style: kMenuStyle(),
+      consumeOutsideTap: false,
+      menuChildren: [
+        SizedBox(
+          width: widget.width - 12,
+          child: hits.isEmpty
+              ? Padding(padding: const EdgeInsets.all(12), child: Text('No patients match “$q”', style: kt(13, 500, K.g6)))
+              : Column(mainAxisSize: MainAxisSize.min, children: [
+                  for (final p in hits) _SearchHit(p, q, onTap: () => _apply(p.name)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+                    child: Row(children: [
+                      Text('Press Enter to show all matches', style: kt(12, 500, K.g5)),
+                    ]),
+                  ),
+                ]),
+        ),
+      ],
+      builder: (context, c, _) => MouseRegion(
+        cursor: SystemMouseCursors.text,
+        onEnter: (_) => setState(() => hover = true),
+        onExit: (_) => setState(() => hover = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          width: widget.width,
+          height: 38,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: _topFieldDeco(active),
+          child: Row(children: [
+            KIcon('search', size: 16, color: focus.hasFocus ? K.navy : K.g6),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: text,
+                focusNode: focus,
+                onSubmitted: _apply,
+                cursorColor: K.navy,
+                style: kt(14, 500, K.g9),
+                decoration: InputDecoration(
+                  isCollapsed: true,
+                  border: InputBorder.none,
+                  hintText: 'Find a patient by name or MRN',
+                  hintStyle: kt(14, 400, K.g6),
+                ),
+              ),
+            ),
+            if (q.isNotEmpty)
+              GestureDetector(
+                onTap: text.clear,
+                child: const MouseRegion(cursor: SystemMouseCursors.click, child: KIcon('xmark', size: 16, color: K.g6)),
+              ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SearchHit extends StatefulWidget {
+  const _SearchHit(this.p, this.q, {required this.onTap});
+  final Patient p;
+  final String q;
+  final VoidCallback onTap;
+  @override
+  State<_SearchHit> createState() => _SearchHitState();
+}
+
+class _SearchHitState extends State<_SearchHit> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.p;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(color: hover ? K.g1 : K.g0, borderRadius: BorderRadius.circular(8)),
+          child: Row(children: [
+            _Initials(p.name.split(' ').map((w) => w[0]).take(2).join()),
+            const SizedBox(width: 10),
+            Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, 600, K.g9))),
+            Text('MRN ${p.mrn}', style: kt(12, 400, K.g6, mono: true)),
+            if (p.flagged) ...[const SizedBox(width: 8), Container(width: 7, height: 7, decoration: const BoxDecoration(color: K.bad, shape: BoxShape.circle))],
+          ]),
+        ),
       ),
     );
   }
