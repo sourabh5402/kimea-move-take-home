@@ -5,6 +5,7 @@ import 'home/home_body.dart';
 import 'theme/menu_style.dart';
 import 'data/demo_data.dart';
 import 'widgets/skeleton.dart';
+import 'home/table_config.dart';
 
 void main() => runApp(const KimiaApp());
 
@@ -100,13 +101,7 @@ class _TopBar extends StatelessWidget {
           Positioned(
             right: 18, top: 0, bottom: 0,
             child: Row(children: [
-              Stack(clipBehavior: Clip.none, children: [
-                _field(child: const KIcon('bell', size: 16, color: Color(0xFF111C38))),
-                Positioned(right: -6, top: -6, child: Container(
-                  width: 19, height: 19, alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: K.pink, shape: BoxShape.circle),
-                  child: const Text('1', style: TextStyle(fontFamily: K.mono, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)))),
-              ]),
+              const _AlertsBell(),
               const SizedBox(width: 12),
               Container(
                 height: 38, padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -395,4 +390,98 @@ class _ScopeItemState extends State<_ScopeItem> {
           ),
         ),
       );
+}
+
+/// Bell: count of alerts in the current scope; click lists them (patient + alert).
+class _AlertsBell extends StatefulWidget {
+  const _AlertsBell();
+  @override
+  State<_AlertsBell> createState() => _AlertsBellState();
+}
+
+class _AlertsBellState extends State<_AlertsBell> {
+  final controller = MenuController();
+  bool hover = false;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+        valueListenable: scope,
+        builder: (context, _, _) {
+          final items = [for (final p in patients) for (final a in p.alerts) (p, a)];
+          return MenuAnchor(
+            controller: controller,
+            alignmentOffset: const Offset(-220, 8),
+            style: kMenuStyle(),
+            menuChildren: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
+                child: Text('Alerts · ${items.length}', style: kt(13, 700, K.g9)),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (final (p, a) in items) _AlertItem(p.name, a),
+                  ]),
+                ),
+              ),
+            ],
+            builder: (context, c, _) => MouseRegion(
+              cursor: SystemMouseCursors.click,
+              onEnter: (_) => setState(() => hover = true),
+              onExit: (_) => setState(() => hover = false),
+              child: GestureDetector(
+                onTap: () => c.isOpen ? c.close() : c.open(),
+                child: Stack(clipBehavior: Clip.none, children: [
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 120),
+                    height: 38, width: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: hover || c.isOpen ? K.g0 : K.field, borderRadius: BorderRadius.circular(12)),
+                    child: const KIcon('bell', size: 16, color: K.shell),
+                  ),
+                  if (items.isNotEmpty)
+                    Positioned(right: -6, top: -6, child: Container(
+                      height: 19, constraints: const BoxConstraints(minWidth: 19),
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(color: K.pink, borderRadius: BorderRadius.circular(10)),
+                      child: Text('${items.length}', style: const TextStyle(fontFamily: K.mono, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)))),
+                ]),
+              ),
+            ),
+          );
+        },
+      );
+}
+
+class _AlertItem extends StatefulWidget {
+  const _AlertItem(this.name, this.alert);
+  final String name;
+  final Alert alert;
+  @override
+  State<_AlertItem> createState() => _AlertItemState();
+}
+
+class _AlertItemState extends State<_AlertItem> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) {
+    final urgent = widget.alert.index < 3;
+    return MouseRegion(
+      onEnter: (_) => setState(() => hover = true),
+      onExit: (_) => setState(() => hover = false),
+      child: Container(
+        width: 260,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(color: hover ? K.g1 : K.g0, borderRadius: BorderRadius.circular(8)),
+        child: Row(children: [
+          KIcon(alertIcon(widget.alert), size: 16, color: urgent ? K.bad : K.data),
+          const SizedBox(width: 10),
+          Expanded(child: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, 600, K.g9))),
+          Text(alertLabel(widget.alert), style: kt(12, 500, K.g6)),
+        ]),
+      ),
+    );
+  }
 }
