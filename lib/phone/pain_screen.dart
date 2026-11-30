@@ -293,7 +293,18 @@ class _Scale extends StatelessWidget {
     label: 'Pain score',
     child: Column(
       children: [
-        _ScaleButton(n: 0, caption: 'No pain', on: value == 0, onTap: () => onTap(0)),
+        // 0 spans the middle three columns of the grid below, centred.
+        LayoutBuilder(
+          builder: (context, c) {
+            final cell = (c.maxWidth - 4 * 10) / 5;
+            return Center(
+              child: SizedBox(
+                width: cell * 3 + 2 * 10,
+                child: _ScaleButton(n: 0, caption: 'No pain', on: value == 0, onTap: () => onTap(0)),
+              ),
+            );
+          },
+        ),
         const SizedBox(height: 10),
         for (final row in [
           [1, 2, 3, 4, 5],
@@ -377,7 +388,15 @@ class _ScaleButton extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      Text('$n', style: pt(17, 500, on ? painOn(n) : P.ink, num: true)),
+                      Text(
+                        '$n',
+                        style: pt(
+                          caption != null ? 24 : 17,
+                          caption != null ? 600 : 500,
+                          on ? painOn(n) : P.ink,
+                          num: true,
+                        ),
+                      ),
                       if (caption != null) ...[
                         const SizedBox(width: 8),
                         Text(caption!, style: pt(13, 500, on ? painOn(n).withValues(alpha: .85) : P.ink3)),
