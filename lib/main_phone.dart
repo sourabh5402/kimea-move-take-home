@@ -1,6 +1,9 @@
+import 'dart:js_interop';
+
 import 'package:flutter/material.dart';
 
 import 'phone/pain_screen.dart';
+import 'phone/phone_parts.dart';
 import 'phone/phone_tokens.dart';
 import 'phone/result_screen.dart';
 
@@ -37,7 +40,26 @@ class PhoneFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
-    if (size.width < 500) return Scaffold(backgroundColor: P.cream, body: child);
+    if (size.width < 500) {
+      // Real phone: scale the 390-wide design so it never needs more than 830 pt of
+      // height, and widen the layout to fill the screen edge to edge.
+      return Scaffold(
+        backgroundColor: P.cream,
+        body: LayoutBuilder(
+          builder: (context, c) {
+            final s = (c.maxWidth / 390 < c.maxHeight / 830 ? c.maxWidth / 390 : c.maxHeight / 830).clamp(.5, 1.15);
+            return FittedBox(
+              fit: BoxFit.fill,
+              child: SizedBox(
+                width: c.maxWidth / s,
+                height: c.maxHeight / s,
+                child: PhoneChrome(fake: false, child: child),
+              ),
+            );
+          },
+        ),
+      );
+    }
     return Scaffold(
       body: Center(
         child: FittedBox(
@@ -111,6 +133,9 @@ class _SessionEndFlowState extends State<SessionEndFlow> {
   Widget build(BuildContext context) {
     final still = MediaQuery.of(context).disableAnimations;
     final dur = still ? Duration.zero : const Duration(milliseconds: 450);
+    // Browser top bar follows the hero; the bottom follows the page.
+    final top = _result ? P.hero : (_pain == null ? P.heroNeutral : painTint(_pain! / 10));
+    WidgetsBinding.instance.addPostFrameCallback((_) => tintBrowser(top, P.cream));
     return ClipRect(
       child: Stack(
         children: [
@@ -150,4 +175,16 @@ class _SessionEndFlowState extends State<SessionEndFlow> {
       ),
     );
   }
+}
+
+/// Tints the browser's top bar and bottom area to match the screen (see web/index.html).
+@JS('kimiaTint')
+external void _kimiaTint(JSString top, JSString bottom);
+
+String _hex(Color c) => '#${(c.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+void tintBrowser(Color top, Color bottom) {
+  try {
+    _kimiaTint(_hex(top).toJS, _hex(bottom).toJS);
+  } catch (_) {}
 }

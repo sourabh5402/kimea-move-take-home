@@ -178,29 +178,41 @@ class CurvedHero extends StatelessWidget {
   );
 }
 
+/// True inside the desktop phone mock-up, where the fake status bar is drawn.
+/// On a real phone the device shows its own, so the fake one is hidden.
+class PhoneChrome extends InheritedWidget {
+  const PhoneChrome({super.key, required this.fake, required super.child});
+  final bool fake;
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PhoneChrome>()?.fake ?? true;
+  @override
+  bool updateShouldNotify(PhoneChrome old) => old.fake != fake;
+}
+
 /// iOS-like status bar for the prototype frame.
 class StatusBar extends StatelessWidget {
   const StatusBar({super.key, this.color = P.ink});
   final Color color;
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 50,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(30, 0, 26, 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text('9:41', style: pt(15, 600, color, num: true)),
-          const Spacer(),
-          Icon(Icons.signal_cellular_alt_rounded, size: 17, color: color),
-          const SizedBox(width: 4),
-          Icon(Icons.wifi_rounded, size: 17, color: color),
-          const SizedBox(width: 4),
-          Icon(Icons.battery_full_rounded, size: 18, color: color),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) => !PhoneChrome.of(context)
+      ? const SizedBox(height: 50)
+      : SizedBox(
+          height: 50,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(30, 0, 26, 6),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text('9:41', style: pt(15, 600, color, num: true)),
+                const Spacer(),
+                Icon(Icons.signal_cellular_alt_rounded, size: 17, color: color),
+                const SizedBox(width: 4),
+                Icon(Icons.wifi_rounded, size: 17, color: color),
+                const SizedBox(width: 4),
+                Icon(Icons.battery_full_rounded, size: 18, color: color),
+              ],
+            ),
+          ),
+        );
 }
 
 /// Frosted blur behind a translucent card.

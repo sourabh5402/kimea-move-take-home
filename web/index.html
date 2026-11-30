@@ -35,6 +35,17 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="theme-color" content="#FBF8F3">
+  <style>html,body{background:#FBF8F3;margin:0}</style>
+  <script>
+    // Called by the patient app to match the browser's top bar and bottom area to the screen.
+    window.kimiaTint = function (top, bottom) {
+      var m = document.querySelector('meta[name="theme-color"]');
+      if (m) m.setAttribute('content', top);
+      document.documentElement.style.background = top;
+      document.body.style.background = 'linear-gradient(' + top + ' 50%, ' + bottom + ' 50%)';
+    };
+  </script>
   <meta name="apple-mobile-web-app-title" content="kimia_dashboard">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
