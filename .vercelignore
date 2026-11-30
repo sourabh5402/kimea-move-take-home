@@ -1,0 +1,8 @@
+build/
+.dart_tool/
+public/
+.claude/
+.idea/
+macos/
+*.iml
+.env.local
