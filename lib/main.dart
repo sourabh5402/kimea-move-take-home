@@ -410,20 +410,43 @@ class _AlertsBellState extends State<_AlertsBell> {
           final items = [for (final p in patients) for (final a in p.alerts) (p, a)];
           return MenuAnchor(
             controller: controller,
-            alignmentOffset: const Offset(-220, 8),
-            style: kMenuStyle(),
+            alignmentOffset: const Offset(-330, 10),
+            style: kMenuStyle().copyWith(padding: const WidgetStatePropertyAll(EdgeInsets.zero)),
             menuChildren: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
-                child: Text('Alerts · ${items.length}', style: kt(13, 700, K.g9)),
-              ),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 360),
-                child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    for (final (p, a) in items) _AlertItem(p.name, a),
-                  ]),
-                ),
+              SizedBox(
+                width: 380,
+                child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  // Header: bell, centred title, unread count
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+                    child: Row(children: [
+                      const KIcon('bell', size: 20, color: K.navy),
+                      Expanded(child: Text('Alerts', textAlign: TextAlign.center, style: kt(16, 700, K.g9))),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: K.chipBlue, borderRadius: BorderRadius.circular(10)),
+                        child: Text('${items.length.clamp(0, 3)} new', style: kt(11.5, 700, K.navy)),
+                      ),
+                    ]),
+                  ),
+                  Container(height: 1, color: K.g2),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 420),
+                    child: SingleChildScrollView(
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        for (final (i, (p, a)) in items.indexed) ...[
+                          if (i > 0) Container(height: 1, color: K.g2),
+                          _AlertItem(p.name, a, unread: i < 3, ago: const ['5 min ago', '21 min ago', '1 hr ago', '2 hrs ago', '3 hrs ago', '5 hrs ago', 'Yesterday'][i.clamp(0, 6)]),
+                        ],
+                      ]),
+                    ),
+                  ),
+                  Container(height: 1, color: K.g2),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text('See all alerts', textAlign: TextAlign.center, style: kt(13.5, 700, K.navy)),
+                  ),
+                ]),
               ),
             ],
             builder: (context, c, _) => MouseRegion(
@@ -456,30 +479,60 @@ class _AlertsBellState extends State<_AlertsBell> {
 }
 
 class _AlertItem extends StatefulWidget {
-  const _AlertItem(this.name, this.alert);
-  final String name;
+  const _AlertItem(this.name, this.alert, {required this.unread, required this.ago});
+  final String name, ago;
   final Alert alert;
+  final bool unread;
   @override
   State<_AlertItem> createState() => _AlertItemState();
 }
 
+/// Row: avatar with alert badge, name, what happened, time. Unread rows get a navy bar and strong text.
 class _AlertItemState extends State<_AlertItem> {
   bool hover = false;
+  static String _what(Alert a) => switch (a) {
+        Alert.missedSession => 'Missed a session',
+        Alert.pain => 'Reported high pain',
+        Alert.mood => 'Reported low mood',
+        Alert.sleep => 'Reported poor sleep',
+        Alert.exercise => 'Struggled with an exercise',
+        Alert.device => 'Hasn’t opened the app',
+      };
   @override
   Widget build(BuildContext context) {
+    final u = widget.unread;
     final urgent = widget.alert.index < 3;
+    final initials = widget.name.split(' ').map((w) => w[0]).take(2).join();
     return MouseRegion(
+      cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => hover = true),
       onExit: (_) => setState(() => hover = false),
       child: Container(
-        width: 260,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: hover ? K.g1 : K.g0, borderRadius: BorderRadius.circular(8)),
+        color: hover ? K.g1 : K.g0,
         child: Row(children: [
-          KIcon(alertIcon(widget.alert), size: 16, color: urgent ? K.bad : K.data),
-          const SizedBox(width: 10),
-          Expanded(child: Text(widget.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: kt(13.5, 600, K.g9))),
-          Text(alertLabel(widget.alert), style: kt(12, 500, K.g6)),
+          Container(width: 3, height: 72, color: u ? K.navy : K.g0.withAlpha(0)),
+          const SizedBox(width: 17),
+          Stack(clipBehavior: Clip.none, children: [
+            CircleAvatar(radius: 20, backgroundColor: u ? K.g2 : K.g1,
+                child: Text(initials, style: kt(13, 700, u ? K.g9 : K.g5))),
+            Positioned(right: -4, bottom: -4, child: Container(
+              width: 20, height: 20, alignment: Alignment.center,
+              decoration: BoxDecoration(color: K.g0, shape: BoxShape.circle, border: Border.all(color: K.g2)),
+              child: KIcon(alertIcon(widget.alert), size: 12, color: urgent ? K.bad : K.data),
+            )),
+          ]),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(widget.name, style: kt(14, 700, u ? K.navy : K.g6)),
+              const SizedBox(height: 2),
+              Text(_what(widget.alert), style: kt(12.5, 500, u ? K.g7 : K.g5)),
+            ]),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(right: 18, top: 0),
+            child: Text(widget.ago, style: kt(11.5, 500, K.g5)),
+          ),
         ]),
       ),
     );
