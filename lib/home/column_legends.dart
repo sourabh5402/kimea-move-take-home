@@ -151,7 +151,7 @@ class _InfoLegendState extends State<InfoLegend> {
           (BillingStatus.readyToBill, K.ok, '16+ active days reached'),
           (BillingStatus.onTrack, K.data, 'likely to reach 16 by cycle end'),
           (BillingStatus.atRisk, K.bad, 'may miss 16 without a nudge'),
-          (BillingStatus.notEligible, K.g3, 'can’t reach 16 this cycle'),
+          (BillingStatus.notEligible, K.notEligible, 'can’t reach 16 this cycle'),
           (BillingStatus.billed, K.g5, 'claim sent'),
         ])
           _row(Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle)), statusLabel(s), d, 20),

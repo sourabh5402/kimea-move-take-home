@@ -29,7 +29,7 @@ class SummaryColumn extends StatelessWidget {
             (BillingStatus.readyToBill, _Dot.fill(K.ok)),
             (BillingStatus.onTrack, _Dot.fill(K.data)),
             (BillingStatus.atRisk, _Dot.fill(K.bad)),
-            (BillingStatus.notEligible, _Dot.fill(K.g3)),
+            (BillingStatus.notEligible, _Dot.fill(K.notEligible)),
           ];
           final inCycles = bill.fold(0, (a, b) => a + billing(b.$1));
           return Loading(
@@ -113,7 +113,11 @@ class _Dot {
   final Color color;
   final bool ring;
   BoxDecoration deco(BorderRadius r) => BoxDecoration(
-      color: color, borderRadius: r, border: ring ? Border.all(color: K.g4, width: 1.5) : null);
+      color: color, borderRadius: r, border: ring
+          ? Border.all(color: K.ringLine, width: 1.5)
+          : K.aa && color == K.dataLight
+              ? Border.all(color: K.data, width: 1.5) // light fill gets a 3:1 outline
+              : null);
 }
 
 class _Item {

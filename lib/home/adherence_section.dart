@@ -101,15 +101,15 @@ class _Headline extends StatelessWidget {
           child: Row(children: [
             _legend(K.data, 'Completed'),
             const SizedBox(width: 18),
-            _legend(K.dataLight, 'Missed'),
+            _legend(K.dataLight, 'Missed', outline: true),
           ]),
         ),
       ],
     );
   }
 
-  static Widget _legend(Color c, String label) => Row(children: [
-        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+  static Widget _legend(Color c, String label, {bool outline = false}) => Row(children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: c, shape: BoxShape.circle, border: outline && K.aa ? Border.all(color: K.data, width: 1.5) : null)),
         const SizedBox(width: 7),
         Text(label, style: kt(13, 500, K.g7)),
       ]);
@@ -199,6 +199,7 @@ class _Chart extends StatelessWidget {
                   toY: d.$2.toDouble(),
                   width: barW,
                   color: K.dataLight,
+                  borderSide: K.aa ? const BorderSide(color: K.data, width: 1.5) : BorderSide.none, // outline keeps 'missed' at 3:1
                   borderRadius: BorderRadius.circular(dense ? 3 : 8),
                   rodStackItems: [
                     BarChartRodStackItem(0, d.$3.toDouble(), K.data),

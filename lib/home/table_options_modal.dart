@@ -191,7 +191,7 @@ class _FiltersModalState extends State<_FiltersModal> {
         BillingStatus.readyToBill => K.ok,
         BillingStatus.onTrack => K.data,
         BillingStatus.atRisk => K.bad,
-        BillingStatus.notEligible => K.g3,
+        BillingStatus.notEligible => K.notEligible,
         BillingStatus.billed => K.g5,
       };
 }
