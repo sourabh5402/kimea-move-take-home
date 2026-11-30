@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kimia_dashboard/main.dart';
+import 'package:kimia_dashboard/home/table_config.dart';
 
 void main() {
   setUpAll(() async {
@@ -22,17 +23,57 @@ void main() {
     expect(find.text('MRN 100482'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Columns / Filters modal: opens on either tab and switches between them.
+    // Adherence range dropdown switches the chart to 30 days.
+    await tester.tap(find.text('Last 7 days'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Last 30 days'));
+    await tester.pumpAndSettle();
+    expect(find.text('Last 30 days'), findsOneWidget);
+
+    // Filters modal: cycle-end filter narrows the table.
     await tester.tap(find.text('Filter'));
     await tester.pumpAndSettle();
-    expect(find.text('Billing status'), findsOneWidget);
-    await tester.tap(find.text('Columns').last);
+    expect(find.text('Billing status'), findsNWidgets(2)); // category + section title
+    await tester.tap(find.text('Cycle ends within').first);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Communication time', findRichText: true), findsOneWidget);
+    await tester.tap(find.text('Next 7 days'));
+    await tester.tap(find.text('Apply'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 9 match'), findsOneWidget);
+
+    // Columns modal.
+    await tester.tap(find.text('Columns'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('From requirements').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('Onboard date', findRichText: true));
     await tester.tap(find.text('Apply'));
     await tester.pumpAndSettle();
-    expect(find.text('09/02/2026'), findsOneWidget);
+    expect(find.text('07/14/2026'), findsOneWidget);
+
+    // Summary click filters the table and shows a removable chip.
+    tableFilters.value = const TableFilters();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('At risk'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 of 9 match'), findsOneWidget);
+    expect(find.byTooltip('Remove filter'), findsOneWidget);
+    await tester.tap(find.byTooltip('Remove filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('9 in your caseload'), findsOneWidget);
+
+    // Scope menu lists physiotherapists.
+    await tester.tap(find.text('My patients'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Clinic-wide'));
+    await tester.pumpAndSettle();
+    expect(find.text('Clinic-wide'), findsOneWidget);
+    expect(find.text('50 across the clinic'), findsOneWidget);
+    await tester.tap(find.text('Clinic-wide'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Priya Shah, PT'));
+    await tester.pumpAndSettle();
+    expect(find.text("12 in Priya's caseload"), findsOneWidget);
 
     // Sidebar collapse hides the labels.
     await tester.tap(find.byTooltip('Collapse menu'));

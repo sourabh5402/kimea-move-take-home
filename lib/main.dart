@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'theme/tokens.dart';
 import 'widgets/icon.dart';
 import 'home/home_body.dart';
+import 'theme/menu_style.dart';
+import 'data/demo_data.dart';
+import 'widgets/skeleton.dart';
 
 void main() => runApp(const KimiaApp());
 
@@ -50,51 +53,72 @@ class _TopBar extends StatelessWidget {
   const _TopBar({required this.collapsed, required this.onToggle});
   final bool collapsed;
   final VoidCallback onToggle;
+  static const _dur = Duration(milliseconds: 200);
+
+  /// Collapse button sits over the sidebar icons, logo to its right. Search + scope are centred
+  /// over the white sheet, so they slide with the sidebar.
   @override
   Widget build(BuildContext context) => SizedBox(
         height: 70,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18),
-          child: Row(children: [
-            Container(width: 22, height: 22, decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(6))),
-            const SizedBox(width: 10),
-            const Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('KIMIA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.5)),
-              Text('Move RTM', style: TextStyle(color: K.shellTx, fontSize: 11, fontWeight: FontWeight.w500)),
-            ]),
-            const SizedBox(width: 16),
-            _CollapseButton(collapsed: collapsed, onTap: onToggle),
-            const Spacer(),
-            _field(width: 420, child: const Row(children: [
-              KIcon('search', size: 16, color: K.g6),
-              SizedBox(width: 8),
-              Flexible(child: Text('Find a patient by name or MRN', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(color: K.g6, fontSize: 14))),
-            ])),
-            const SizedBox(width: 16),
-            _field(child: const Row(children: [
-              Text('My patients', style: TextStyle(color: Color(0xFF111C38), fontWeight: FontWeight.w700, fontSize: 14)),
-              SizedBox(width: 8),
-              KIcon('nav-arrow-down', size: 14, color: Color(0xFF111C38)),
-            ])),
-            const Spacer(),
-            Stack(clipBehavior: Clip.none, children: [
-              _field(child: const KIcon('bell', size: 16, color: Color(0xFF111C38))),
-              Positioned(right: -6, top: -6, child: Container(
-                width: 19, height: 19, alignment: Alignment.center,
-                decoration: const BoxDecoration(color: K.pink, shape: BoxShape.circle),
-                child: const Text('1', style: TextStyle(fontFamily: K.mono, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)))),
-            ]),
-            const SizedBox(width: 12),
-            Container(
-              height: 38, padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(12)),
-              child: const Row(children: [
-                KIcon('plus', size: 16, color: K.g9), SizedBox(width: 6),
-                Text('Add patient', style: TextStyle(color: K.g9, fontWeight: FontWeight.w600, fontSize: 14)),
+        child: Stack(children: [
+          // Search + scope: centred on the sheet, shrinking the search before it can touch the logo or the right controls.
+          LayoutBuilder(builder: (context, c) {
+            const scopeW = 150.0, gap = 16.0, logoEnd = 190.0, rightW = 230.0;
+            final centre = ((collapsed ? 72 : 236) + c.maxWidth - 12) / 2;
+            final half = [centre - logoEnd, c.maxWidth - rightW - centre].reduce((x, y) => x < y ? x : y);
+            final searchW = (half * 2 - gap - scopeW).clamp(140.0, 420.0);
+            final groupW = searchW + gap + scopeW;
+            return Stack(children: [
+              AnimatedPositioned(
+                duration: _dur,
+                curve: Curves.easeOutCubic,
+                left: centre - groupW / 2, width: groupW, top: 0, bottom: 0,
+                child: Row(children: [
+                  _field(width: searchW, child: const Row(children: [
+                    KIcon('search', size: 16, color: K.g6),
+                    SizedBox(width: 8),
+                    Flexible(child: Text('Find a patient by name or MRN', overflow: TextOverflow.ellipsis, maxLines: 1, style: TextStyle(color: K.g6, fontSize: 14))),
+                  ])),
+                  const SizedBox(width: gap),
+                  const _ScopeMenu(width: scopeW),                ]),
+              ),
+            ]);
+          }),
+          Positioned(
+            left: 19, top: 0, bottom: 0,
+            child: Row(children: [
+              _CollapseButton(collapsed: collapsed, onTap: onToggle),
+              const SizedBox(width: 12),
+              Container(width: 22, height: 22, decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(6))),
+              const SizedBox(width: 10),
+              const Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('KIMIA', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16, letterSpacing: 1.5)),
+                Text('Move RTM', style: TextStyle(color: K.shellTx, fontSize: 11, fontWeight: FontWeight.w500)),
               ]),
-            ),
-          ]),
-        ),
+            ]),
+          ),
+          Positioned(
+            right: 18, top: 0, bottom: 0,
+            child: Row(children: [
+              Stack(clipBehavior: Clip.none, children: [
+                _field(child: const KIcon('bell', size: 16, color: Color(0xFF111C38))),
+                Positioned(right: -6, top: -6, child: Container(
+                  width: 19, height: 19, alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: K.pink, shape: BoxShape.circle),
+                  child: const Text('1', style: TextStyle(fontFamily: K.mono, color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)))),
+              ]),
+              const SizedBox(width: 12),
+              Container(
+                height: 38, padding: const EdgeInsets.symmetric(horizontal: 14),
+                decoration: BoxDecoration(color: K.accent, borderRadius: BorderRadius.circular(12)),
+                child: const Row(children: [
+                  KIcon('plus', size: 16, color: K.g9), SizedBox(width: 6),
+                  Text('Add patient', style: TextStyle(color: K.g9, fontWeight: FontWeight.w600, fontSize: 14)),
+                ]),
+              ),
+            ]),
+          ),
+        ]),
       );
 
   static Widget _field({double? width, required Widget child}) => Container(
@@ -126,7 +150,7 @@ class _CollapseButtonState extends State<_CollapseButton> {
               duration: const Duration(milliseconds: 120),
               width: 34, height: 34,
               alignment: Alignment.center,
-              decoration: BoxDecoration(color: hover ? K.shell2 : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: hover ? K.shell2 : K.shell2.withAlpha(0), borderRadius: BorderRadius.circular(10)),
               child: KIcon(widget.collapsed ? 'sidebar-expand' : 'sidebar-collapse', size: 18, color: hover ? K.g0 : K.shellTx),
             ),
           ),
@@ -141,7 +165,6 @@ class _Sidebar extends StatelessWidget {
     ('home-simple', 'Home'), ('chat-bubble', 'Messages'), ('list', 'Programs & templates'),
     ('gym', 'Exercise library'), ('book', 'Resources'), ('settings', 'Settings'),
   ];
-  @override
   @override
   Widget build(BuildContext context) => AnimatedContainer(
         duration: const Duration(milliseconds: 200),
@@ -216,15 +239,160 @@ class _SheetPlaceholder extends StatelessWidget {
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Container(
           color: K.sandTint, height: 50, padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: const Row(children: [
-            Text('Good morning, Jordan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: K.g9)),
-            SizedBox(width: 10),
-            Text("Here's how your patients are doing today", style: TextStyle(color: K.g6, fontSize: 14.5)),
-            Spacer(),
-            Text('11/27/2026', style: TextStyle(fontFamily: K.mono, color: K.g6, fontSize: 13)),
-          ]),
+          child: ValueListenableBuilder(
+            valueListenable: scope,
+            builder: (context, id, _) => Row(children: [
+              const Text('Good morning, Jordan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: K.g9)),
+              const SizedBox(width: 10),
+              Text(
+                switch (id) {
+                  'JE' => "Here's how your patients are doing today",
+                  'clinic' => "Here's how the whole clinic is doing today",
+                  _ => "Here's how ${physioById(id).first}'s patients are doing today",
+                },
+                style: const TextStyle(color: K.g6, fontSize: 14.5),
+              ),
+              const Spacer(),
+              const Text('11/27/2026', style: TextStyle(fontFamily: K.mono, color: K.g6, fontSize: 13)),
+            ]),
+          ),
         ),
         Container(height: 1, color: K.g3),
         const Expanded(child: HomeBody()),
       ]);
+}
+
+/// Scope picker: My patients, Clinic-wide, or one physiotherapist's caseload.
+class _ScopeMenu extends StatefulWidget {
+  const _ScopeMenu({required this.width});
+  final double width;
+  @override
+  State<_ScopeMenu> createState() => _ScopeMenuState();
+}
+
+class _ScopeMenuState extends State<_ScopeMenu> {
+  final controller = MenuController();
+  String get current => scope.value;
+  bool hover = false;
+
+  void _pick(String v) {
+    controller.close();
+    if (v == scope.value) return;
+    FakeLoad.run(FakeLoad.page, minMs: 500, maxMs: 1400);
+    scope.value = v;
+    setState(() {});
+  }
+
+  String get _label => switch (current) {
+        'JE' => 'My patients',
+        'clinic' => 'Clinic-wide',
+        final id => physioById(id).name,
+      };
+
+  @override
+  Widget build(BuildContext context) => MenuAnchor(
+        controller: controller,
+        alignmentOffset: const Offset(0, 8),
+        style: kMenuStyle(),
+        menuChildren: [
+          _ScopeItem(lead: const _Initials('JE'), label: 'My patients', sub: 'Jordan Ellis, PT · ${caseloadOf('JE').length}', selected: current == 'JE', onTap: () => _pick('JE')),
+          _ScopeItem(
+            lead: const _Initials(null),
+            label: 'Clinic-wide',
+            sub: 'All physiotherapists · ${clinicPatients.length}',
+            selected: current == 'clinic',
+            onTap: () => _pick('clinic'),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+            child: Text('Physiotherapists', style: kt(12, 600, K.g6)),
+          ),
+          for (final p in physios.skip(1))
+            _ScopeItem(lead: _Initials(p.id), label: '${p.name}, ${p.title}', sub: '${caseloadOf(p.id).length} patients', selected: current == p.id, onTap: () => _pick(p.id)),
+        ],
+        builder: (context, c, _) => MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setState(() => hover = true),
+          onExit: (_) => setState(() => hover = false),
+          child: GestureDetector(
+            onTap: () => c.isOpen ? c.close() : c.open(),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 120),
+              width: widget.width,
+              height: 38,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(color: hover || c.isOpen ? K.g0 : K.field, borderRadius: BorderRadius.circular(12)),
+              child: Row(children: [
+                Expanded(
+                  child: Text(_label,
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: K.shell, fontWeight: FontWeight.w700, fontSize: 14)),
+                ),
+                const SizedBox(width: 8),
+                AnimatedRotation(
+                  turns: c.isOpen ? .5 : 0,
+                  duration: const Duration(milliseconds: 150),
+                  child: const KIcon('nav-arrow-down', size: 14, color: K.shell),
+                ),
+              ]),
+            ),
+          ),
+        ),
+      );
+}
+
+class _Initials extends StatelessWidget {
+  const _Initials(this.text);
+  final String? text; // null = group icon
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 28, height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: text == null ? K.chipBlue : K.g2, shape: BoxShape.circle),
+        child: text == null
+            ? const KIcon('group', size: 15, color: K.navy)
+            : Text(text!, style: kt(11, 700, K.g9)),
+      );
+}
+
+class _ScopeItem extends StatefulWidget {
+  const _ScopeItem({required this.lead, required this.label, required this.sub, required this.selected, required this.onTap});
+  final Widget lead;
+  final String label, sub;
+  final bool selected;
+  final VoidCallback onTap;
+  @override
+  State<_ScopeItem> createState() => _ScopeItemState();
+}
+
+class _ScopeItemState extends State<_ScopeItem> {
+  bool hover = false;
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => hover = true),
+        onExit: (_) => setState(() => hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Container(
+            width: 260,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              color: widget.selected ? K.chipBlue : (hover ? K.g1 : K.g0),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Row(children: [
+              widget.lead,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(widget.label, style: kt(13.5, widget.selected ? 700 : 600, widget.selected ? K.navy : K.g9)),
+                  Text(widget.sub, style: kt(12, 500, K.g6)),
+                ]),
+              ),
+              if (widget.selected) const KIcon('check', size: 15, color: K.navy),
+            ]),
+          ),
+        ),
+      );
 }

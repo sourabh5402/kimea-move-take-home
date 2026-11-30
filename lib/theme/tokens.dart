@@ -26,6 +26,7 @@ class K {
   static const ink2 = Color(0xFF27314F);
   static const sand = Color(0xFFF6EEDF); // in-progress CPT pill
   static const brown = Color(0xFF7A5418);
+  static const chipBlue = Color(0xFFEAF2FC); // active filter chip / selected option
 
   // Data
   static const data = Color(0xFF7C8DE3);

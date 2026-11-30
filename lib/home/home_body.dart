@@ -34,7 +34,7 @@ class HomeBody extends StatelessWidget {
           const SizedBox(height: 28),
           Container(height: 1, color: K.g3),
           const SizedBox(height: 28),
-          const PatientsSection(),
+          PatientsSection(),
         ]),
       );
 }
