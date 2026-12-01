@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kimia Move RTM: design walkthrough</title>
+<style>
+@font-face{font-family:PJ;src:url(fonts/plus-jakarta-sans-latin.woff2) format("woff2");font-weight:200 800}
+:root{--navy:#111c38;--ink:#16203b;--mut:#5b6279;--sand:#fbf8f2;--line:#e6dfd2;--blue:#b9d7f4;--data:#4c5fc4;--ok:#276b4e;--bad:#a9412e;
+ --u:min(1vw,1.65vh)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--sand);color:var(--ink);font-family:PJ,system-ui,sans-serif}
+.s{position:fixed;inset:0 0 calc(var(--u)*3.4) 0;display:none;flex-direction:column;padding:calc(var(--u)*3) calc(var(--u)*4) calc(var(--u)*1)}
+.s.on{display:flex}
+.k{font-size:calc(var(--u)*1.05);font-weight:700;color:var(--data);margin-bottom:calc(var(--u)*.6)}
+h1{font-size:calc(var(--u)*4.6);line-height:1.08;letter-spacing:-.03em}
+h2{font-size:calc(var(--u)*2.7);line-height:1.15;letter-spacing:-.025em}
+p,li,td,th{font-size:calc(var(--u)*1.3);line-height:1.45}
+.mut{color:var(--mut)}
+.dark{background:var(--navy);color:#fff}.dark .k,.dark .mut{color:var(--blue)}
+.mid{justify-content:center}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(var(--u)*1.6);margin-top:calc(var(--u)*3)}
+.card{background:#fff;border:1px solid var(--line);border-radius:calc(var(--u)*1.1);padding:calc(var(--u)*1.8)}
+.card h3{font-size:calc(var(--u)*1.7);margin-bottom:calc(var(--u)*.8);letter-spacing:-.015em}
+.card ul{padding-left:1.1em}.card li{margin-bottom:.35em}
+.num{font-size:calc(var(--u)*1.1);font-weight:800;color:var(--data);display:block;margin-bottom:.5em}
+/* feature slides */
+.f{flex:1;display:grid;grid-template-columns:minmax(0,24%) minmax(0,1fr);gap:calc(var(--u)*2.4);min-height:0;margin-top:calc(var(--u)*1.4)}
+.f.ph{grid-template-columns:minmax(0,1fr) minmax(0,34%)}
+.side{display:flex;flex-direction:column;gap:calc(var(--u)*1.2);justify-content:center}
+.side dt{font-size:calc(var(--u)*.95);font-weight:800;margin-bottom:.2em}
+.side dt.p{color:var(--bad)}.side dt.d{color:var(--ok)}.side dt.t{color:var(--mut)}
+.side dd{font-size:calc(var(--u)*1.2);line-height:1.45}
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;min-width:0;gap:calc(var(--u)*.8)}
+.screen{flex:1;min-height:0;width:100%;position:relative;container-type:size;cursor:pointer}
+.frame{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(100cqw,calc(100cqh*var(--r)));aspect-ratio:var(--r)}
+.frame img{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .35s;border-radius:calc(var(--u)*.8);box-shadow:0 10px 30px -18px #111c3880}
+.frame img.on{opacity:1}
+.cur{position:absolute;width:calc(var(--u)*2.1);height:calc(var(--u)*2.1);margin:calc(var(--u)*-1.05) 0 0 calc(var(--u)*-1.05);border-radius:50%;background:#e8833acc;border:3px solid #fff;box-shadow:0 2px 8px #0006;opacity:0;transition:left .8s ease,top .8s ease,opacity .3s;z-index:3}
+.cur.on{opacity:1}
+.cur.tap::after{content:"";position:absolute;inset:-6px;border:3px solid #e8833a;border-radius:50%;animation:rip .5s ease-out forwards}
+@keyframes rip{to{transform:scale(2.4);opacity:0}}
+.cap{display:flex;align-items:center;gap:calc(var(--u)*1);font-size:calc(var(--u)*1.2);font-weight:700;min-height:2em}
+.dots{display:flex}.dots button{border:0;background:none;padding:10px 4px;cursor:pointer;display:flex}.dots button:hover i:not(.on){background:var(--data);opacity:.5}.dots i{width:8px;height:8px;border-radius:4px;background:var(--line);transition:width .3s}.dots i.on{width:22px;background:var(--data)}
+.tag{display:inline-block;font-size:calc(var(--u)*.95);font-weight:700;border:1px solid currentColor;border-radius:99px;padding:.15em .8em;color:var(--mut);margin-left:.8em;vertical-align:middle}
+/* current dashboard */
+.now{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) minmax(0,34%);gap:calc(var(--u)*2.4);margin-top:calc(var(--u)*1.4)}
+.now img{width:100%;height:100%;min-height:0;object-fit:contain}
+.now ol{list-style:none;counter-reset:n;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*.55)}
+.now li{counter-increment:n;position:relative;padding:calc(var(--u)*.65) calc(var(--u)*.9) calc(var(--u)*.65) calc(var(--u)*3);border-radius:calc(var(--u)*.8);border:1px solid transparent}
+.now li::before{content:counter(n);position:absolute;left:calc(var(--u)*.9);top:calc(var(--u)*.7);font-size:calc(var(--u)*1.1);font-weight:800;color:var(--data)}
+.now li b{display:block;font-size:calc(var(--u)*1.35)}
+.now li span{display:block;font-size:calc(var(--u)*1.15);color:var(--mut);line-height:1.4}
+.now li.key{background:#fcebe5;border-color:var(--bad)}.now li.key::before,.now li.key b{color:var(--bad)}.now li.key span{color:var(--ink)}
+.side dt.v{color:var(--data)}
+.marks{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+.marks g{display:none}.marks g.on{display:inline}
+.marks path{fill:none;stroke:#d9621f;stroke-width:calc(var(--sw)*1px);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 1;animation:draw .8s .25s ease-out both}
+.marks .tagbg{fill:#fff;stroke:#d9621f;stroke-width:calc(var(--sw)*.7px)}
+.marks text{fill:#16203b;font-weight:800;font-family:PJ,sans-serif;text-anchor:middle;dominant-baseline:central}
+.marks .lab{animation:fade .4s .7s both}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes fade{from{opacity:0}to{opacity:1}}
+.side ul{list-style:disc;padding-left:1.1em}.side li{font-size:calc(var(--u)*1.35);line-height:1.5}.side li::marker{color:var(--mut)}
+/* handoff */
+.hand{flex:1;min-height:0;display:grid;grid-template-columns:1fr auto 2.6fr;gap:calc(var(--u)*2);align-items:center;margin-top:calc(var(--u)*1.5)}
+.hand figure{height:100%;min-height:0;display:flex;flex-direction:column;gap:.7em;align-items:center;justify-content:center}
+.hand img{max-width:100%;min-height:0;flex:0 1 auto;border-radius:calc(var(--u)*.8)}
+.hand figcaption{font-size:calc(var(--u)*1.2);font-weight:700}
+.arr{font-size:calc(var(--u)*4);color:var(--data)}
+table{width:100%;border-collapse:collapse;margin-top:calc(var(--u)*2);background:#fff;border-radius:calc(var(--u));overflow:hidden}
+th,td{text-align:left;padding:.55em 1.1em;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:calc(var(--u)*1.05);color:var(--mut)}
+a{color:inherit;font-weight:700}
+nav{position:fixed;left:0;right:0;bottom:0;height:calc(var(--u)*3.4);display:flex;align-items:center;gap:1em;padding:0 calc(var(--u)*4);font-size:calc(var(--u)*.95);color:var(--mut);background:var(--sand);border-top:1px solid var(--line)}
+nav button{font:700 calc(var(--u)*1.1)/1 PJ,sans-serif;background:#fff;border:1px solid var(--line);border-radius:8px;padding:.35em .9em;cursor:pointer;color:var(--ink)}
+#bar{flex:1;height:4px;background:var(--line);border-radius:2px}#bar i{display:block;height:100%;background:var(--data);border-radius:2px;transition:width .3s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<section class="s dark mid">
+  <div class="k">Kimia Move RTM · design take-home</div>
+  <h1>Who needs me today,<br>and can we bill it?</h1>
+  <p class="mut" style="margin-top:2em">Sourabh Satapathy · clinician dashboard and patient app</p>
+</section>
+
+<section class="s">
+  <div class="k">The current dashboard</div>
+  <h2>Lots of data, little direction</h2>
+  <div class="now">
+    <img src="img/current-dashboard.png" alt="The current therapist dashboard">
+    <ol>
+      <li class="key"><b>CPT codes hard to track</b><span>Multiple codes, RTM logs</span></li>
+      <li><b>Who needs me today?</b><span>Priorities don't stand out</span></li>
+      <li><b>Alerts easy to miss</b><span>One click, no undo</span></li>
+      <li><b>Look-alike statuses</b><span>Similar pills and filters</span></li>
+      <li><b>Static stat cards</b><span>No path to act</span></li>
+      <li><b>Weak hierarchy</b><span>Information overload</span></li>
+    </ol>
+  </div>
+</section>
+
+<section class="s mid">
+  <div class="k">What the clinician needs</div>
+  <h2>Three concerns shaped every decision</h2>
+  <div class="cols">
+    <div class="card"><span class="num">1</span><h3>Patient safety and adherence</h3><p class="mut">Spot pain early;<br>act on drop-off</p></div>
+    <div class="card"><span class="num">2</span><h3>Quick RTM and billing insight</h3><p class="mut">On track, at risk,<br>ready to bill</p></div>
+    <div class="card"><span class="num">3</span><h3>Clarity, less text</h3><p class="mut">Recognise at a glance;<br>many patients 65+</p></div>
+  </div>
+</section>
+
+<!-- implementation -->
+<section class="s" data-clip="adherence">
+  <div class="k">Therapist dashboard · Adherence</div><h2>Is my caseload keeping up?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Flat stats</li><li>No trend</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Completed vs missed</li><li>Today, 7, 30 days</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Spots drops early</li><li><b>Patient:</b> Timely help</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Pushes list down</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="lowest">
+  <div class="k">Therapist dashboard · Lowest adherence</div><h2>Who is falling behind?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Averages hide people</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Lowest six, ranked</li><li>Done vs assigned</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Who to contact first</li><li><b>Patient:</b> Not overlooked</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Shows only six</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="caseload">
+  <div class="k">Therapist dashboard · Caseload</div><h2>Who isn't set up yet?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Onboarding gaps</li><li>No way to act</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>One setup bar</li><li>Click to filter</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> One-click follow-up</li><li><b>Patient:</b> Helped to start</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>List sits lower</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="rtm">
+  <div class="k">Therapist dashboard · RTM cycles</div><h2>Who can we bill, and who is slipping?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Billing hard to read</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Grouped by status</li><li>Click to filter</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Acts before cycle closes</li><li><b>Patient:</b> Timely reminder</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Export on patient page</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="billing">
+  <div class="k">Therapist dashboard · Billing column</div><h2>Every CPT code, per patient</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>CPT codes untracked</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Pill per code</li><li>16-day progress</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Sees what's left</li><li><b>Patient:</b> Timely follow-up</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Status labels moved</li><li>98980/81 inferred</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="alerts">
+  <div class="k">Therapist dashboard · Alerts column</div><h2>Who needs me now?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Alerts easy to miss</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Flagged patients first</li><li>Icon per alert</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Spots risk fast</li><li><b>Patient:</b> Faster response</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Icons need learning</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="filter">
+  <div class="k">Therapist dashboard · Filter and columns</div><h2>Shape the list to the task</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Look-alike filters</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>One filter, counts</li><li>Removable chips</li><li>Column picker</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Quick focused views</li><li><b>Patient:</b> Less likely missed</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>One table filter</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="topbar">
+  <div class="k">Therapist dashboard · Top bar</div><h2>Whose patients, and what is new?</h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Two scope controls</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>One scope menu</li><li>Alerts bell</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Covers colleagues</li><li><b>Patient:</b> Continuity of care</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Alerts in two places</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="rtmpage">
+  <div class="k">Patient page · RTM this cycle</div><h2>What is left before we can bill?<span class="tag">Wireframe</span></h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>RTM logs scattered</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Days and review time</li><li>Call log</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Clear billing gap</li><li><b>Patient:</b> Contact time recorded</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Dense left column</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="review">
+  <div class="k">Patient page · Reviewing an alert</div><h2>Review, decide, log<span class="tag">Wireframe</span></h2>
+  <div class="f">
+    <dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>One-click changes</li><li>Unclear effect</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>One Review button</li><li>Three clear actions</li><li>Time ticked</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Documented once</li><li><b>Patient:</b> Deliberate follow-up</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>One extra step</li></ul></dd></div>
+    </dl><div class="stage"></div>
+  </div>
+</section>
+
+<section class="s" data-clip="pain">
+  <div class="k">Patient app · Pain check</div><h2>Report pain right after the session</h2>
+  <div class="f ph">
+    <div class="stage"></div><dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Hidden behind Pause</li><li>Mixed with confidence</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>One question</li><li>0–10 tap scale</li><li>Reactive face</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Clear pain score</li><li><b>Patient:</b> Two taps</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>Asked once, at end</li></ul></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="s" data-clip="result">
+  <div class="k">Patient app · Result</div><h2>Finish with encouragement</h2>
+  <div class="f ph">
+    <div class="stage"></div><dl class="side">
+      <div><dt class="p">Problem</dt><dd><ul><li>Text-heavy</li><li>Competing questions</li></ul></dd></div>
+      <div><dt class="d">What changed</dt><dd><ul><li>Sets and streak</li><li>Next session</li><li>Optional confidence</li></ul></dd></div>
+      <div><dt class="v">Value</dt><dd><ul><li><b>Therapist:</b> Sees unsure exercises</li><li><b>Patient:</b> Feels progress</li></ul></dd></div>
+      <div><dt class="t">Trade-off</dt><dd><ul><li>No 1–5 rating</li></ul></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="s mid">
+  <div class="k">Build</div><h2>Designed screens, running in Flutter</h2>
+  <div class="cols">
+    <div class="card"><h3>Live demos</h3><p><a href="https://kimia-move-rtm.vercel.app/" target="_blank">Clinician dashboard</a><br><a href="https://kimia-move-rtm.vercel.app/patient/" target="_blank">Patient app</a><br><a href="https://kimia-move-rtm.vercel.app/contrast/" target="_blank">Contrast-fixed dashboard</a></p></div>
+    <div class="card"><h3>AI tools</h3><p class="mut">Claude Code:<br>HTML explorations<br>Flutter build<br>This walkthrough</p></div>
+    <div class="card"><h3>Deployment</h3><p class="mut">Vercel:<br>Hosts the live demos</p></div>
+  </div>
+</section>
+
+<section class="s dark mid">
+  <div class="k">Thank you</div><h1>Questions</h1>
+  <p class="mut" style="margin-top:1.5em">Safety first, billing at a glance, less to read.</p>
+</section>
+
+<nav><button id="prev" aria-label="Previous">←</button><button id="next" aria-label="Next">→</button><span id="n"></span><div id="bar"><i></i></div></nav>
+
+<script>
+/* clips: [image, caption, pointer [x,y], tap, callouts [x,y,w,h,label,labelX,labelY]] */
+const CLIPS={"adherence": {"w": 1440, "h": 900, "f": [["d0", "Last 7 days at a glance", [452, 157], 1, [[266, 188, 128, 60, "Headline and trend", 610, 128], [272, 262, 420, 306, null, 0, 0]]], ["d_range", "One control changes the range", [440, 275], 1, [[381, 180, 182, 120, "Today · 7 · 30 days", 670, 240]]], ["g_30", "30 days shows the pattern", null, 0, [[272, 262, 420, 306, "Longer pattern", 640, 176]]], ["g_today", "Today, by time of day", null, 0, [[272, 530, 420, 34, "Morning to evening", 520, 605]]], ["c_bar", "Hover a bar for the exact count", null, 0, [[368, 206, 136, 54, "Exact numbers on demand", 640, 176]]]]}, "lowest": {"w": 1440, "h": 900, "f": [["d0", "Ranked, lowest first", null, 0, [[716, 186, 278, 278, "Start here", 850, 520]]], ["d0", "Percentage and the raw count", null, 0, [[908, 218, 84, 242, "Done / assigned", 850, 520], [716, 218, 278, 40, null, 0, 0]]]]}, "caseload": {"w": 1440, "h": 900, "f": [["d0", "Setup stage in one bar", [1090, 254], 1, [[1040, 142, 364, 166, "Click any stage", 1215, 345]]], ["c_signed", "Signed in: list filters itself", [1085, 287], 1, [[1040, 238, 364, 30, "Selected", 1215, 345], [430, 626, 122, 34, "Filter applied", 640, 590], [262, 722, 1140, 70, null, 0, 0]]], ["c_invited", "Invited: not started yet", null, 0, [[1040, 272, 364, 30, "Selected", 1215, 345], [262, 722, 1140, 70, "Who to nudge", 860, 846]]]]}, "rtm": {"w": 1440, "h": 900, "f": [["d0", "Four statuses, one bar", [1090, 428], 1, [[1040, 346, 364, 200, "Click a status", 1215, 585]]], ["c_ready", "Ready to bill", [1078, 462], 1, [[1040, 381, 364, 30, "Selected", 1215, 560], [262, 690, 1140, 142, "Ready to export", 700, 868]]], ["c_risk", "At risk", null, 0, [[1040, 449, 364, 30, "Selected", 1215, 560], [262, 690, 1140, 142, "Act now", 700, 868]]]]}, "billing": {"w": 1440, "h": 900, "f": [["t0", "One pill per code", null, 0, [[512, 355, 272, 350, "Ring = progress", 650, 306], [512, 730, 272, 116, "Tick = met", 650, 872]]], ["t0", "Days done against the target", null, 0, [[866, 355, 150, 350, "16-day mark", 1000, 306]]]]}, "alerts": {"w": 1440, "h": 900, "f": [["t0", "Flagged patients come first", [1235, 383], 0, [[264, 347, 14, 368, "Needs attention", 350, 306], [1222, 355, 70, 350, "Alert icons", 1255, 306]]], ["t_al1", "Hover to name the alert", [1262, 383], 0, [[1222, 368, 26, 30, "Missed session", 1100, 306]]], ["t_al2", "High pain", null, 0, [[1250, 368, 26, 30, "High pain", 1330, 306]]]]}, "filter": {"w": 1440, "h": 900, "f": [["t0", "Two clear buttons", [1353, 270], 1, [[1188, 250, 212, 40, "Columns and Filter", 1150, 200]]], ["t_f1", "Filter by category", [665, 400], 1, [[448, 284, 190, 200, "Categories", 300, 240]]], ["t_f2", "Counts before you apply", [950, 658], 1, [[900, 636, 100, 44, "Apply", 1110, 720]]], ["t_f3", "The chip shows what is filtered", null, 0, [[430, 592, 122, 34, "Remove any time", 660, 560]]], ["c_cols", "Choose the columns", null, 0, [[645, 300, 340, 300, "17 to choose from", 1190, 420]]]]}, "topbar": {"w": 1440, "h": 900, "f": [["d0", "Search, scope, alerts", [1050, 35], 1, [[535, 12, 730, 48, "Always on top", 900, 115]]], ["c_scope", "Mine, clinic-wide or a colleague", [1250, 35], 1, [[975, 62, 276, 320, "One scope control", 760, 130]]], ["d_bell", "Newest alerts first", null, 0, [[910, 176, 376, 74, "Pain report", 760, 330]]]]}, "rtmpage": {"w": 1440, "h": 900, "f": [["w0", "Activity, days and review time", [1011, 162], 1, [[100, 478, 462, 172, "30-day activity", 700, 560], [100, 662, 462, 232, "Days and minutes by code", 760, 760]]], ["w5", "Time log with call type", null, 0, [[606, 448, 774, 168, "Phone or video, minutes, notes", 1050, 690]]]]}, "review": {"w": 1440, "h": 900, "f": [["w0", "One Review per alert", [1317, 354], 1, [[606, 322, 774, 66, "Open this one", 1100, 285]]], ["w1", "What happened, in one sentence", [720, 471], 1, [[496, 282, 448, 84, "Plain language", 250, 300]]], ["w2", "Choose the action", [895, 659], 1, [[496, 434, 448, 74, "Three choices", 250, 460], [496, 588, 270, 30, "Counts to 98980", 250, 610]]], ["w3", "Status updates", null, 0, [[1066, 340, 116, 32, "Escalated", 1270, 300]]]]}, "pain": {"w": 400, "h": 850, "f": [["p1", "Nothing is preselected", [200, 782], 1, [[24, 500, 352, 208, "Big targets", -100, 560]]], ["p2", "Continue explains why it is off", [200, 601], 1, [[24, 40, 352, 80, "Gentle prompt", -100, 160]]], ["p3", "Face and colour answer back", [130, 670], 1, [[115, 100, 170, 170, "Instant feedback", -100, 120]]], ["p4", "7 of 10, severe", [200, 782], 1, [[130, 290, 140, 50, "Word and number", -100, 330]]], ["p5", "Saved", null, 0, [[165, 302, 166, 40, "Editable", -100, 300]]]]}, "result": {"w": 400, "h": 850, "f": [["p5", "Progress and next step", [331, 538], 1, [[115, 85, 170, 175, "Sets done", -100, 140], [32, 368, 336, 122, "Streak", -100, 430], [32, 626, 336, 36, "Next session", -100, 660]]], ["r2", "Tick what felt unsure", [55, 486], 1, [[26, 455, 348, 288, "All exercises", -100, 560]]], ["r3", "Save the changes", [200, 785], 1, []], ["r4", "The therapist reviews this list", null, 0, [[32, 505, 336, 130, "Shared with therapist", -110, 470]]]]}};
+function marks(c,list){const phone=c.w<500,fs=phone?18:22,pad=fs*.8;
+ return list.map(([x,y,w,h,label,lx,ly])=>{const r=Math.min(14,w/2,h/2);
+  let o=`<path pathLength="1" d="M${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x+r}Q${x} ${y+h} ${x} ${y+h-r}V${y+r}Q${x} ${y} ${x+r+6} ${y-3}"/>`;
+  if(label){const tw=label.length*fs*.58+pad*2,th=fs*2,tx=Math.max(x,Math.min(lx,x+w)),ty=Math.max(y,Math.min(ly,y+h)),
+    mx=(lx+tx)/2+(ty-ly)*.15,my=(ly+ty)/2-(tx-lx)*.15;
+   o+=`<path pathLength="1" d="M${lx} ${ly}Q${mx} ${my} ${tx} ${ty}"/><g class="lab on"><rect class="tagbg" x="${lx-tw/2}" y="${ly-th/2}" width="${tw}" height="${th}" rx="${th/2}"/><text x="${lx}" y="${ly}" font-size="${fs}">${label}</text></g>`;}
+  return o}).join('')}
+const slides=[...document.querySelectorAll('.s')];
+let at=0,paused=false,timers=[],cur=null;
+document.querySelectorAll('[data-clip]').forEach(s=>{const c=CLIPS[s.dataset.clip],st=s.querySelector('.stage');
+ st.innerHTML=`<div class="screen"><div class="frame" style="--r:${c.w/c.h}">${c.f.map(f=>`<img src="img/${f[0]}.jpg" alt="${f[1]}">`).join('')}<svg class="marks" viewBox="0 0 ${c.w} ${c.h}" style="--sw:${c.w<500?2.2:3.2}" aria-hidden="true">${c.f.map(f=>`<g class="fr">${marks(c,f[4])}</g>`).join('')}</svg><span class="cur"></span></div></div><div class="cap"><span class="dots">${c.f.map((f,j)=>`<button type="button" title="${f[1]}" aria-label="Step ${j+1}: ${f[1]}"><i></i></button>`).join('')}</span><span class="txt" aria-live="polite"></span></div>`;
+ st.querySelector('.screen').onclick=()=>{paused=true;frame((cur.i+1)%c.f.length)};
+ st.querySelectorAll('.dots button').forEach((b,j)=>b.onclick=()=>{paused=true;frame(j);b.blur()});});
+const stop=()=>{timers.forEach(clearTimeout);timers=[]};
+const later=(fn,ms)=>timers.push(setTimeout(fn,ms));
+function frame(i){stop();const {s,c}=cur;cur.i=i;const f=c.f[i],dot=s.querySelector('.cur');
+ s.querySelectorAll('.frame img').forEach((e,j)=>e.classList.toggle('on',j===i));
+ s.querySelectorAll('.marks .fr').forEach((e,j)=>e.classList.toggle('on',j===i));
+ s.querySelectorAll('.dots i').forEach((e,j)=>e.classList.toggle('on',j===i));
+ s.querySelector('.txt').textContent=f[1]+(paused?' (paused)':'');
+ dot.classList.remove('tap');
+ if(!f[2]||!paused){dot.classList.remove('on');}
+ const next=()=>frame((i+1)%c.f.length);
+ if(f[2]){const place=()=>{dot.style.left=f[2][0]/c.w*100+'%';dot.style.top=f[2][1]/c.h*100+'%';dot.classList.add('on')};
+  if(paused){dot.classList.remove('on');return}
+  later(place,2400);
+  if(f[3])later(()=>dot.classList.add('tap'),3400);
+  later(next,f[3]?3900:4600);
+ }else if(!paused)later(next,4600);}
+function go(n){stop();at=Math.max(0,Math.min(slides.length-1,n));slides.forEach((s,i)=>s.classList.toggle('on',i===at));
+ const s=slides[at];paused=false;cur=null;
+ if(s.dataset.clip){cur={s,c:CLIPS[s.dataset.clip],i:0};frame(0);}
+ document.getElementById('n').textContent=`${at+1} / ${slides.length}`;
+ document.querySelector('#bar i').style.width=(at+1)/slides.length*100+'%';
+ history.replaceState(null,'','#'+(at+1));}
+function step(k){go(at+k)}
+addEventListener('keydown',e=>{
+ if(['ArrowRight','PageDown','ArrowDown'].includes(e.key)){e.preventDefault();step(1)}
+ else if(['ArrowLeft','PageUp','ArrowUp'].includes(e.key)){e.preventDefault();step(-1)}
+ else if(e.key===' '){e.preventDefault();if(cur){paused=!paused;frame(cur.i)}else step(1)}
+ else if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+ else if(e.key==='Home')go(0);else if(e.key==='End')go(slides.length-1);});
+prev.onclick=()=>{step(-1);prev.blur()};next.onclick=()=>{step(1);next.blur()};
+addEventListener('hashchange',()=>go((+location.hash.slice(1)||1)-1));
+go((+location.hash.slice(1)||1)-1);
+</script>
+</body>
+</html>
