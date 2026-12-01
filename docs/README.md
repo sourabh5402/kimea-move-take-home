@@ -8,3 +8,4 @@
 - [Clinician dashboard](https://kimia-move-rtm.vercel.app/)
 - [Patient app](https://kimia-move-rtm.vercel.app/patient/)
 - [Contrast-fixed dashboard](https://kimia-move-rtm.vercel.app/contrast/)
+- [Competitor research](https://kimia-move-rtm.vercel.app/research)

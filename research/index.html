@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTM and Home-Rehab Competitor Research</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&amp;family=Manrope:wght@700;800&amp;display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f8; --card:#ffffff; --ink:#14202b; --mute:#5a6a7a; --line:#dce2ea;
+  --accent:#0a6a86;
+  --adopt:#17784a; --adopt-bg:#e4f4ec;
+  --avoid:#b42318; --avoid-bg:#fde7e4;
+  --mine:#5b3a8c; --mine-bg:#efe9f8;
+  --display:"Manrope","DM Sans",system-ui,sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.45 var(--body)}
+a{color:var(--accent)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+/* top bar */
+#bar{position:sticky;top:0;z-index:30;background:var(--ink);color:#fff}
+#bar .in{max-width:1180px;margin:0 auto;padding:0 12px;display:flex;align-items:center;gap:8px}
+#nav{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none;padding:6px 0}
+#nav::-webkit-scrollbar{display:none}
+#nav button{flex:none;background:none;border:0;color:#c9d3dd;font:600 14px var(--body);padding:9px 12px;border-radius:8px;cursor:pointer;white-space:nowrap}
+#nav button[aria-current="page"]{background:#fff;color:var(--ink)}
+#nav button:hover:not([aria-current="page"]){background:#243545;color:#fff}
+.tools{display:flex;gap:6px;flex:none}
+.tools button{font:600 13px var(--body);border-radius:8px;border:1px solid #44566a;background:transparent;color:#fff;padding:8px 12px;cursor:pointer;white-space:nowrap}
+.tools button[aria-pressed="true"]{background:#f5c542;color:#14202b;border-color:#f5c542}
+.tools button.dl{display:none;background:#fff;color:var(--ink);border-color:#fff}
+body.editing .tools button.dl{display:inline-block}
+button:focus-visible,a:focus-visible,img:focus-visible,summary:focus-visible,[contenteditable]:focus-visible{outline:3px solid #f5c542;outline-offset:2px}
+#editnote{display:none;background:#fff6d6;color:#5b4500;font-size:13px;text-align:center;padding:6px 12px}
+body.editing #editnote{display:block}
+
+/* editing */
+body.editing [data-path]{outline:1px dashed #9aa9ba;outline-offset:2px;cursor:text;border-radius:3px}
+body.editing [data-path]:empty{min-height:1.3em;display:block}
+body.editing [data-path]:hover{background:#fffbe6}
+body.editing .chip[data-tagtoggle]{cursor:pointer;outline:1px dashed #9aa9ba;outline-offset:2px}
+.rm{display:none;position:absolute;top:8px;right:8px;border:0;background:#b42318;color:#fff;border-radius:6px;font:600 12px var(--body);padding:4px 8px;cursor:pointer;z-index:2}
+body.editing .rm{display:block}
+
+header.top{padding:28px 0 14px}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font:800 clamp(30px,5vw,44px)/1.05 var(--display);margin:10px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0;max-width:66ch}
+
+.verdict{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:8px 0 22px}
+.verdict .one{font:800 20px/1.25 var(--display);margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.vcol{border-radius:8px;padding:12px 14px}
+.vcol.g{background:var(--adopt-bg)}.vcol.b{background:var(--avoid-bg)}
+.vcol h2{font:800 12px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;margin:0 0 8px}
+.vcol.g h2{color:var(--adopt)}.vcol.b h2{color:var(--avoid)}
+.vcol ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.vcol li{font-size:14.5px}
+.look{margin:12px 0 0;font-size:13.5px;color:var(--ink)}
+.caveat{margin:8px 0 0;color:var(--mute);font-size:13px}
+
+.video{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 22px;color:var(--ink);text-decoration:none}
+.video:hover b{text-decoration:underline}
+.vthumb{position:relative;flex:none;width:min(100%,240px);aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#14202b}
+.vthumb img{display:block;width:100%;height:100%;object-fit:cover}
+.vthumb::after{content:"\25B6";position:absolute;inset:0;margin:auto;width:48px;height:34px;border-radius:9px;background:rgba(0,0,0,.72);color:#fff;font-size:14px;display:flex;align-items:center;justify-content:center}
+.vtext{display:flex;flex-direction:column;gap:4px}
+.vtext b{font:800 17px var(--display)}
+.vtext span{font-size:13px;color:var(--mute)}
+.tabs{display:flex;gap:8px;margin:0 0 16px}
+button.tab{font:600 14px var(--body);border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 20px;cursor:pointer}
+button.tab[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.tile{position:relative;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0;margin:0}
+.tile.a{border-top-color:var(--adopt)}.tile.x{border-top-color:var(--avoid)}
+.tile .im{background:#eef1f5;display:flex;align-items:center;justify-content:center;padding:12px;min-height:200px}
+.tile img.full{display:block;max-width:100%;height:auto;max-height:360px;object-fit:contain;cursor:zoom-in;border-radius:4px}
+.crop{position:relative;overflow:hidden;width:min(100%,170px);border-radius:4px;cursor:zoom-in}
+.crop img{position:absolute;top:0;display:block;max-width:none;height:auto}
+.cap{padding:12px 14px 14px;display:flex;flex-direction:column;gap:5px}
+.row{display:flex;align-items:center;gap:8px}
+.chip{font:700 10.5px/1 var(--body);letter-spacing:.05em;text-transform:uppercase;padding:4px 7px;border-radius:4px}
+.chip.a{background:var(--adopt-bg);color:var(--adopt)}
+.chip.x{background:var(--avoid-bg);color:var(--avoid)}
+.side{font-size:12px;color:var(--mute);font-weight:500}
+.t{font:800 16px/1.2 var(--display)}
+.note{color:var(--mute);font-size:14px}
+.mine{margin-top:4px;background:var(--mine-bg);color:var(--mine);border-radius:6px;padding:6px 8px;font-size:12.5px;font-weight:500;line-height:1.3}
+.mine b{font-weight:700}
+.mine .hi{color:#b42318;font-weight:700}
+.tile.hide{display:none}
+.msg{color:var(--mute);font-size:13px;text-align:center;padding:10px}
+
+/* drawn tiles (SaRA) */
+.sms{width:100%;max-width:300px;display:flex;flex-direction:column;gap:6px}
+.b{padding:8px 11px;border-radius:14px;font-size:13.5px;line-height:1.3;max-width:85%}
+.b.team{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.b.pt{background:#0a6a86;color:#fff;align-self:flex-end}
+.sum{width:100%;max-width:300px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:14px}
+.sum div:first-child{font-weight:700}
+.big{font:600 15px/1.35 var(--body);max-width:30ch;text-align:center}
+.illus{font-size:11.5px;color:var(--mute);margin-top:4px}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin:30px 0 0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel h2{font:800 17px var(--display);margin:0 0 10px}
+.links{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.links li{display:grid;grid-template-columns:1fr 210px;gap:10px;align-items:start;font-size:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.links li:last-child{border-bottom:0;padding-bottom:0}
+.links .f{font-weight:600}
+.links .f small{display:block;color:var(--mute);font-weight:400;font-size:12.5px}
+.links .r{min-width:0}
+.links .r .note{margin-top:4px;font-size:13px}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.sw div{width:84px;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:11.5px;background:#fff}
+.sw i{display:block;height:44px}
+.sw span{display:block;padding:4px 6px;color:var(--mute);line-height:1.25}
+.facts{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.warn{margin-top:10px;background:var(--avoid-bg);color:var(--avoid);border-radius:8px;padding:8px 10px;font-size:13.5px;font-weight:500}
+.warn.ok{background:var(--adopt-bg);color:var(--adopt)}
+.mini{border:0;background:#b42318;color:#fff;border-radius:5px;font:600 11px var(--body);padding:3px 7px;cursor:pointer;margin-left:6px}
+.mini.add{background:var(--mine);margin-top:4px;align-self:flex-start;padding:5px 9px}
+.mine{position:relative}
+.mine .mini{display:none}body.editing .mine .mini{display:inline-block}
+.links li{position:relative}
+.links .mini{display:none}body.editing .links .mini{display:inline-block;margin:6px 0 0}
+
+details.lib{margin:34px 0 10px;border-top:2px solid var(--ink);padding-top:12px}
+details.lib summary{cursor:pointer;font:800 16px var(--display)}
+.lib h3{font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:20px 0 8px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.th{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);min-width:0;margin:0}
+.th img{width:100%;height:110px;object-fit:contain;background:#eef1f5;border-radius:4px;cursor:zoom-in}
+.foot{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);padding:14px 0 60px}
+
+/* compare */
+.cmp{display:flex;flex-direction:column;gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cmp .hd,.cmp .rw{display:grid;grid-template-columns:150px 1.2fr 1fr 1.2fr;gap:0}
+.cmp .hd{background:var(--ink);color:#fff;font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase}
+.cmp .hd div{padding:10px 14px}
+.cmp .rw{border-top:1px solid var(--line)}
+.cmp .rw>div{padding:12px 14px;font-size:14px;min-width:0}
+.cmp .rw .n{font:800 15px var(--display)}
+.cmp .rw .ad{background:#f4fbf7}
+.cmp .rw .av{background:#fff7f6}
+.cmp .rw .ti{color:var(--mine)}
+.cmp .lab{display:none}
+
+#lb{position:fixed;inset:0;background:rgba(10,16,22,.88);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;cursor:zoom-out}
+#lb.on{display:flex}
+#lb img{max-width:100%;max-height:100%;background:#fff;border-radius:6px}
+@media (max-width:700px){
+  .links li{grid-template-columns:1fr}
+  .grid,.two{grid-template-columns:1fr}
+  .cmp .hd{display:none}
+  .cmp .rw{grid-template-columns:1fr}
+  .cmp .rw>div{padding:8px 14px}
+  .cmp .rw .n{padding-top:14px}
+  .cmp .lab{display:block;font:700 10.5px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+  .tools button{padding:8px 9px}
+}
+</style>
+</head>
+<body>
+
+<div id="bar"><div class="in">
+  <nav id="nav" aria-label="Products"></nav>
+  <div class="tools"><button id="edit" aria-pressed="false" hidden>Edit</button><button id="dl" class="dl">Download</button></div>
+</div></div>
+<div id="editnote">Edit mode: tap any dashed text to change it. Tap an Adopt/Avoid label to flip it. Then tap Download to save your version.</div>
+
+<main id="app"></main>
+
+<div id="lb" role="dialog" aria-label="Enlarged image"><img alt=""></div>
+
+<script type="application/json" id="data">{"products":[{"id":"medbridge","name":"Medbridge","sub":"US home-exercise and RTM platform. Clinician web app plus the Medbridge GO patient app.","verdict":{"one":"Strong clinician tracking, friendly patient app, a few habits we should not copy.","good":["RTM status is visible per patient at a glance","Time is logged automatically","One big GO button; pain and difficulty in a tap","Streaks and trophies reward showing up"],"bad":["Billing views reflect the old 16-day rule","Logging can lose its place when the phone sleeps","An access code is needed on first launch"]},"look":"","caveat":"Based on Medbridge's public marketing screens. Check against the live product.","tiles":[{"img":"https://mkt3.medbridge.com/mockups/rtm/new/cards/rtm-alerts.png","title":"Alerts with context","tag":"a","side":"Clinician","note":"Alert, notes and status in one view.","finding":"Active alerts not shown (High). Alerts change too easily (High)."},{"img":"https://mkt3.medbridge.com/mockups/rtm/new/cards/automated_provider_timer.png","title":"Automatic time log","tag":"a","side":"Clinician","note":"The timer sits beside tracked days.","finding":"Unclear completion states."},{"img":"https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--remote_therapeutic_monitoring.png","title":"Billing progress bars","tag":"a","side":"Clinician","note":"Milestone countdown per patient.","finding":"Static stat cards."},{"img":"https://mkt3.medbridge.com/mockups/rtm/new/cards/rtm_documentation.png","title":"Billing detail table","tag":"a","side":"Clinician","note":"Billing detail per patient and clinician.","finding":"Not scannable (Patient details)."},{"img":"https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--ill--main_screen.png","title":"Patient list","tag":"a","side":"Clinician","note":"Status and care team in one table.","finding":"Look-alike status pills. No global search."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/app-home-warm.png","title":"One big GO","tag":"a","side":"Patient","note":"Home centres on a single start button.","finding":"Hero has no focus (Home)."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/pain-warm.png","title":"Pain in one tap","tag":"a","side":"Patient","note":"Pain scale beside the exercise, then Save and End.","finding":"Pain button only on pause (High). Pain score needs no button."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/too-easy-or-difficult-warm.png","title":"Difficulty per exercise","tag":"a","side":"Patient","note":"A quick too easy or too hard answer.","finding":"Two questions at once (Result)."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/features/quick-logging-activity.png","title":"Quick log","tag":"a","side":"Patient","note":"Log from the app icon, no session needed.","finding":"Unclear off-app logging (Home)."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/welcome-text-and-link-warm.png","title":"Program by text link","tag":"a","side":"Patient","note":"No app-store search to get started.","finding":"Generic, childish tone (Home)."},{"img":"https://mkt3.medbridge.com/mockups/mbgo/features/streaks-and-achievements.png","title":"Streaks and trophies","tag":"a","side":"Patient","note":"Rewards showing up. Keep it quiet and optional for older users.","finding":"Streak looks plain (Result)."},{"img":"https://mkt3.medbridge.com/mockups/rtm/new/new-revenue-stream/rtm_eligible_billing.png","title":"Old-rule billing view","tag":"x","side":"Clinician","note":"Shows the pre-2026 code mix. 2026 adds 2-day codes.","finding":""},{"img":"https://mkt3.medbridge.com/mockups/mbgo/welcome-email.png","title":"Access code first","tag":"x","side":"Patient","note":"An extra step before the first exercise.","finding":""}],"panels":[{"type":"links","title":"How this ties to my findings","rows":[{"f":"Pain button only on pause (High)","where":"Patient exercise","what":"Pain scale sits beside the exercise, then Save and End","tag":"a"},{"f":"Hero has no focus","where":"Patient home","what":"Home centres on one big GO button","tag":"a"},{"f":"Unclear off-app logging","where":"Patient home","what":"Quick log from the app icon, no session needed","tag":"a"},{"f":"Generic, childish tone","where":"Patient home","what":"Program arrives by text link; no app-store search","tag":"a"},{"f":"Streak looks plain","where":"Patient result","what":"Streaks and trophies card rewards showing up","tag":"a"},{"f":"Two questions at once","where":"Patient result","what":"Difficulty is its own quick question per exercise","tag":"a"},{"f":"Unclear completion states","where":"Patient overview","what":"Timer sits beside tracked days","tag":"a"}]},{"type":"brand","title":"Brand and UI notes","swatches":[["#0B1633","Navy"],["#1D67FC","Link blue"],["#3C4A5C","Slate text"],["#3C1449","Aubergine"],["#FFD35E","Gold"],["#F6F7F9","Mist"],["#F0F3F5","Fog"],["#E6EBEC","Border"]],"facts":["Type: Inter for headings and body; headings at semi-bold.","Shape: buttons with 9px corners; a white button sits on navy bands.","Feel: navy and white with a gold accent, product screens on soft grey panels.","Take: one deep neutral band to hold a white call-to-action."],"warn":"Contrast check: white on the link blue is 4.8:1, which passes AA.","warnOk":true}],"lib":[{"g":"Clinician: RTM","items":[["https://mkt3.medbridge.com/mockups/rtm/new/cards/rtm-alerts.png","RTM alerts"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--alert_dashboard.png","Alert dashboard"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--remote_therapeutic_monitoring.png","RTM bars"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/rtm_dashboard.png","Activity table"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/patient_dashboard.png","Patient profile"],["https://mkt3.medbridge.com/mockups/rtm/new/digital-patient-engagement/rtm_widget.png","Cycle widget"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/automated_provider_timer.png","Provider timer"],["https://mkt3.medbridge.com/mockups/rtm/features/toggle-on-and-off.png","Enable RTM"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/data_collection.png","Engagement counts"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/rtm_documentation.png","Billing detail"],["https://mkt3.medbridge.com/mockups/rtm/new/hero/rtm_setup_ui.png","RTM setup"],["https://mkt3.medbridge.com/mockups/rtm/new/new-revenue-stream/rtm_eligible_billing.png","Code mix"],["https://mkt3.medbridge.com/mockups/rtm/new/new-revenue-stream/pathways_activity_widget.png","Activity summary"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/direct_patient_messaging.png","Messaging"],["https://mkt3.medbridge.com/mockups/rtm/new/hero/message_ui.png","Messaging (hero)"]]},{"g":"Clinician: build and assign","items":[["https://mkt3.medbridge.com/mockups/hep/main_hep-builder.png","Program builder"],["https://mkt3.medbridge.com/mockups/hep/main_-_hep-builder.png","Builder, alt"],["https://mkt3.medbridge.com/mockups/hep/features/exercise-library.png","Exercise library"],["https://mkt3.medbridge.com/mockups/hep/features/customizable-programs.png","Customizable"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/customizable_programs.png","Cards and sidebar"],["https://mkt3.medbridge.com/mockups/hep/main_-_exercise_details.png","Exercise details"],["https://mkt3.medbridge.com/mockups/hep/features/suggested-exercises.png","Suggested"],["https://mkt3.medbridge.com/mockups/hep/features/flexible-programs.png","Dosage"],["https://mkt3.medbridge.com/mockups/hep/features/shareable-templates.png","Templates"],["https://mkt3.medbridge.com/mockups/hep/features/digital-program-sharing.png","QR and sharing"],["https://mkt3.medbridge.com/mockups/hep/features/modern-mobile-responsive-builder.png","Print, email, code"],["https://mkt3.medbridge.com/mockups/hep/right_-_patient_program_assigned.png","Assigned"],["https://mkt3.medbridge.com/mockups/hep/left_-_document_for_emr.png","For EMR"],["https://mkt3.medbridge.com/mockups/hep/features/document-in-emr.png","Copy to EMR"],["https://mkt3.medbridge.com/mockups/hep/features/online-portal-and-mobile-app.png","Portal and app"],["https://mkt3.medbridge.com/mockups/hep/features/patient-education-resources.png","Education"],["https://mkt3.medbridge.com/miscellaneous/pe-thumbnails/uo09mlq45.jpg","Thumbnail"]]},{"g":"Clinician: records and analytics","items":[["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--ill--main_screen.png","Patient list"],["https://mkt3.medbridge.com/mockups/pathways/patient-record.png","Patient record"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--patient_chart.png","Patient chart"],["https://mkt3.medbridge.com/mockups/hep/main_-_patient_record_dashboard.png","OT progress"],["https://mkt3.medbridge.com/mockups/hep/features/patient-dashboard.png","Hand therapy"],["https://mkt3.medbridge.com/mockups/hep/features/patient-specific-programs.png","Session table"],["https://mkt3.medbridge.com/mockups/hep/features/program-feedback.png","Program feedback"],["https://mkt3.medbridge.com/mockups/hep/left_promis-v2.png","PROMIS"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--card--patient-reported_outcomes.png","Outcomes"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--card--advanced_analytics.png","Pathway analytics"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--organizational_analytics.png","Org analytics"],["https://mkt3.medbridge.com/mockups/charts/patient-engagement-cool.png","Engagement by clinic"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--ill--left_-_function_widget.png","Function chart"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--card--digital_triage.png","Digital triage"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--card--evidence-based_programs.png","Evidence programs"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--ill--main_screen.png","Invite form"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--ill--right_-_pathways_assigned.png","Pathway assigned"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--engaging_exercises.png","Engaging exercises"],["https://mkt3.medbridge.com/pages/guided-pathways/hero--right_-_clinician_exercise_selector.png","Exercise selector"],["https://mkt3.medbridge.com/mockups/hep/features/care-teams.png","Care teams"],["https://mkt3.medbridge.com/mockups/hep/features/multiple-episodes-of-care-v2.png","Episodes"],["https://mkt3.medbridge.com/pages/guided-pathways/programs--card--senior-care.png","Senior care"],["https://mkt3.medbridge.com/pages/guided-pathways/programs--card--msk-and-joint-pain.png","MSK"],["https://mkt3.medbridge.com/pages/guided-pathways/programs--card--surgical.png","Surgical"],["https://mkt3.medbridge.com/pages/guided-pathways/programs--card--occupational-health.png","Occupational"],["https://mkt3.medbridge.com/pages/guided-pathways/programs--card--womens-health.png","Women's health"]]},{"g":"Patient: start and home","items":[["https://mkt3.medbridge.com/mockups/mbgo/welcome-text-and-link-warm.png","Text link"],["https://mkt3.medbridge.com/mockups/mbgo/welcome-email.png","Email and code"],["https://mkt3.medbridge.com/mockups/mbgo/hep-update-warm.png","Program updated"],["https://mkt3.medbridge.com/pages/guided-pathways/how-pathways-works--assignment-1.png","Welcome"],["https://mkt3.medbridge.com/pages/guided-pathways/improve-access-to-care--ill--right_-_pathways_invite.png","Invite text"],["https://mkt3.medbridge.com/mockups/mbgo/app-home-warm.png","Home"],["https://mkt3.medbridge.com/mockups/rtm/new/digital-patient-engagement/homepage_tasks_mobile.png","Tasks and streak"],["https://mkt3.medbridge.com/pages/guided-pathways/hero--main_screen_(mobile_view).png","Back pain home"],["https://mkt3.medbridge.com/pages/guided-pathways/how-pathways-works--pathway-begins-1.png","Day one"],["https://mkt3.medbridge.com/mockups/mbgo/session-warm.png","Today's activity"],["https://mkt3.medbridge.com/mockups/mbgo/activity-tab-calendar.png","Calendar"],["https://mkt3.medbridge.com/mockups/mbgo/features/progress-tracking.png","Sessions done"],["https://mkt3.medbridge.com/mockups/rtm/new/cards/engaging_patient_experience.png","Phases"]]},{"g":"Patient: exercise and report","items":[["https://mkt3.medbridge.com/mockups/mbgo/go-playlist-exercise-warm.png","Exercise screen"],["https://mkt3.medbridge.com/mockups/mbgo/features/video-playlists.png","Playlist"],["https://mkt3.medbridge.com/mockups/mbgo/features/looping-demonstrations.png","Looping demo"],["https://mkt3.medbridge.com/mockups/hep/main_-_playlist_exercise.png","Bird dog"],["https://mkt3.medbridge.com/pages/guided-pathways/hero--left_-_motion_widget.png","Sit-to-stand score"],["https://mkt3.medbridge.com/mockups/mbgo/pain-warm.png","Pain scale"],["https://mkt3.medbridge.com/mockups/mbgo/too-easy-or-difficult-warm.png","Difficulty"],["https://mkt3.medbridge.com/mockups/mbgo/provider-feedback-warm.png","Tell your provider"],["https://mkt3.medbridge.com/mockups/mbgo/features/quick-logging-activity.png","Quick log"],["https://mkt3.medbridge.com/mockups/hep/features/patient-reported-outcomes.png","Outcome questions"],["https://mkt3.medbridge.com/mockups/hep/features/digital-engagement-platform.png","Weekly check-in"]]},{"g":"Patient: progress, nudges, messages","items":[["https://mkt3.medbridge.com/mockups/mbgo/features/streaks-and-achievements.png","Streaks"],["https://mkt3.medbridge.com/pages/guided-pathways/how-pathways-works--progress.png","Final phase"],["https://mkt3.medbridge.com/pages/guided-pathways/how-pathways-works--icon--complete.png","Complete icon"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--phased_progression.png","Phased progress"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--patient_milestones_&_progress_tracking.png","Milestones"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--ill--main_screen_-_patient_view.png","Pain, function, motion"],["https://mkt3.medbridge.com/mockups/mbgo/features/push-notifications.png","Push"],["https://mkt3.medbridge.com/mockups/mbgo/features/inactivity-reminders.png","We miss you"],["https://mkt3.medbridge.com/mockups/mbgo/we-miss-you-cool.png","We miss you, bubble"],["https://mkt3.medbridge.com/mockups/mbgo/features/automatic-reminders.png","Set reminder"],["https://mkt3.medbridge.com/mockups/hep/features/custom-reminders.png","Custom reminders"],["https://mkt3.medbridge.com/mockups/hep/left_-_reminders.png","Reminder settings"],["https://mkt3.medbridge.com/mockups/rtm/new/digital-patient-engagement/reminders.png","Reminder text"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--patient_reminders.png","Pathway reminder"],["https://mkt3.medbridge.com/mockups/mbgo/messages-tab-warm.png","Messages"],["https://mkt3.medbridge.com/mockups/mbgo/features/direct-messaging.png","Direct message"],["https://mkt3.medbridge.com/mockups/mbgo/features/in-app-messaging.png","Care team vs exercise"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--ill--left_-_messaging.png","Clinician asks"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--ill--right_-_pathways_exercises.png","Knee exercises"],["https://mkt3.medbridge.com/mockups/mbgo/features/specialized-education.png","Plan of action"],["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--interactive_video_education.png","Video education"]]},{"g":"Motion capture","items":[["https://mkt3.medbridge.com/pages/guided-pathways/digital-patient-engagement--card--ai-assisted_motion_capture.png","AI motion capture"],["https://mkt3.medbridge.com/pages/guided-pathways/hybrid-care--card--motion_capture.png","Motion report"]]}],"sources":[["RTM","https://www.medbridge.com/care/remote-therapeutic-monitoring"],["Patient app","https://www.medbridge.com/care/medbridge-go"],["Guided Pathways","https://www.medbridge.com/care/guided-pathways"],["HEP builder","https://www.medbridge.com/care/home-exercise-program"]]},{"id":"prompt","name":"Prompt Health","sub":"US rehab-therapy software company. Prompt Engage (formerly PT Wired) adds home exercise plans, RTM billing and a clinic-branded patient app to its practice software.","verdict":{"one":"A warm patient app and a billing-first RTM board. Thin on pain and clinical alerts.","good":["RTM board opens on billing status, in four counts","Time left and data days sit on each patient card","Patient app: one start button, one check button, a personal welcome"],"bad":["Status is carried by small colour dots","No pain control visible on the exercise screen","EMR dashboard crowds many equal-weight widgets","White text on the brand red misses contrast (3.2:1)"]},"look":"","caveat":"Based on Prompt's own marketing screens, not a live account. Check behaviour in a demo.","tiles":[{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b82bc822f507bf006a6_product_engage_feature_rtm-min%20(1).avif","title":"Status first and clear colour coding","tag":"a","side":"Clinician","note":"Four colour-coded counts. Each card shows time left, data days and a call icon.","finding":"Unclear completion states: data-day counts need clear states."},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/677f33bd1034476363db1320_42056d3f78d6c1d27980759c475a1dc0_global-hero-dashboard.webp","title":"Search always on top","tag":"a","side":"Clinician","note":"Global search, facility and provider filters, tinted count tiles. This is the practice-software dashboard.","finding":"No global search (Patients page)."},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc15698c7da2d21ef9d791_product_engage_feature_hep-min.png","title":"One form per exercise","tag":"a","side":"Clinician","note":"Name, CPT code, sets, reps, holds and instructions. A green check marks chosen exercises.","finding":""},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b73ac3b77ff6d5b3b85_9786509ec4d8af581ab2b37a8712f4da_product_engage_feature_app.avif","title":"One big start button","tag":"a","side":"Patient","note":"Greeting, a week of flame icons for the streak, then a full-width Start button.","finding":"Hero has no focus (Home). Streak looks plain (Result).","crop":{"x":0,"w":0.3333333333333333,"ar":0.4545}},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b73ac3b77ff6d5b3b85_9786509ec4d8af581ab2b37a8712f4da_product_engage_feature_app.avif","title":"One big check button","tag":"a","side":"Patient","note":"Sets, reps and hold as chips. A large check button is the main control.","finding":"Quick check-off is missed (High).","crop":{"x":0.3333333333333333,"w":0.3333333333333333,"ar":0.4545}},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b73ac3b77ff6d5b3b85_9786509ec4d8af581ab2b37a8712f4da_product_engage_feature_app.avif","title":"Chat that can book","tag":"a","side":"Patient","note":"Message the therapist in the app and book a visit from the thread.","finding":"","crop":{"x":0.6666666666666666,"w":0.3333333333333333,"ar":0.4545}},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fbfab124a1c7acfe92665e_product_engage_feature_rtm-min.avif","title":"Colour-only status dots","tag":"x","side":"Clinician","note":"A small coloured square carries each patient's state. No pain or alert signal.","finding":"Look-alike status pills. Active alerts not shown (High)."},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b73ac3b77ff6d5b3b85_9786509ec4d8af581ab2b37a8712f4da_product_engage_feature_app.avif","title":"No pain control in sight","tag":"x","side":"Patient","note":"Check, chat and next. Pain isn't asked on this mock.","finding":"Pain button only on pause (High).","crop":{"x":0.3333333333333333,"w":0.3333333333333333,"ar":0.4545}},{"img":"https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/677f33bd1034476363db1320_42056d3f78d6c1d27980759c475a1dc0_global-hero-dashboard.webp","title":"Crowded dashboard","tag":"x","side":"Clinician","note":"Many equal-weight widgets on one page, from documents to reviews.","finding":"Information overload (Patient overview)."}],"panels":[{"type":"links","title":"How this ties to my findings","rows":[{"f":"Quick check-off is missed","where":"Patient exercise · High","what":"Check button is the main control","tag":"a"},{"f":"Pain button only on pause","where":"Patient exercise · High","what":"No pain control on the mock","tag":"x"},{"f":"Active alerts not shown","where":"Patient overview · High","what":"Board shows billing, not alerts","tag":"x"},{"f":"Static stat cards","where":"Dashboard","what":"Four coloured count tiles with icons","tag":"a"},{"f":"No global search","where":"Patients page","what":"Search stays at the top","tag":"a"},{"f":"Unclear completion states","where":"Patient overview","what":"Days with data and minutes left per card","tag":"a"},{"f":"Generic, childish tone","where":"Patient home","what":"Personal welcome from the therapist","tag":"a"},{"f":"Information overload","where":"Patient overview","what":"EMR dashboard has many equal widgets","tag":"x"}]},{"type":"brand","title":"Brand and UI notes","swatches":[["#FF5252","Brand red"],["#191919","Ink"],["#153442","Deep teal"],["#307899","Mid blue"],["#E8F5F9","Sky tint"],["#F7F4E9","Sand tint"],["#FFEBEB","Blush tint"],["#E3E8EE","Border"]],"facts":["Type: PP Neue Montreal for body, FFF Acid Grotesk for headings.","Shape: pill buttons, 24px cards, 12px inner cards, 6px inputs.","Feel: deep teal and white, one red accent, soft tinted status tiles, real photos of clinicians.","Clinic skin: the patient app carries the clinic's own name and logo, not Prompt's.","Take: one accent on a deep neutral, tinted tiles with icons, pill buttons, a human welcome."],"warn":"Brand red is also the colour of \"No activity reported\". Avoid one colour meaning both brand and alert."}],"lib":[{"g":"All screens","items":[["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fbfab124a1c7acfe92665e_product_engage_feature_rtm-min.avif","RTM board"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b82bc822f507bf006a6_product_engage_feature_rtm-min%20(1).avif","RTM cards"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc08cb7e5b22b14cb96ce0_product_engage_hero_mobile.avif","Hero: board and welcome"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc0b73ac3b77ff6d5b3b85_9786509ec4d8af581ab2b37a8712f4da_product_engage_feature_app.avif","Three app screens"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/69a773702be9f68bb6c166a2_engage-phonemockup.png","Welcome screen"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc15698c7da2d21ef9d791_product_engage_feature_hep-min.png","Exercise editor"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/69a7736fa157123683ce3cc9_engage-row-1.png","Feature row"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/69bc67f990cebc2e31fb9a81_nav-menu-emr-dashboard.avif","EMR nav menu"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/69c445a08fa5cca6c86b20b4_feature_lead-tracking.avif","Lead tracking"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68f974057976a3196129c86a_13065317de1ff10a5386f6ac37690cf7_roles_owner-male-global.avif","Owner role"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68f97405e63220e4be47ecd8_66272b2abc026a8f1108c5bc40b700c7_roles_clinician-global.avif","Clinician role"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fd6d36d884b182c5ed6368_roles_patient-general-gradient-p-2600.avif","Patient role"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da5edcd4ca601b8bbd_product_engage_hep-video_12.avif","Exercise video 12"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da5dffb5a4d72d1b5d_product_engage_hep-video_04.avif","Exercise video 4"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da7fa9b57288892a8b_product_engage_hep-video_10.avif","Exercise video 10"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da171c8c818dc4a703_product_engage_hep-video_06.avif","Exercise video 6"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da19360870c0ba9aba_product_engage_hep-video_11.avif","Exercise video 11"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12dafde3896e63951ef9_product_engage_hep-video_03.avif","Exercise video 3"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da4d6587ca6dd010e0_product_engage_hep-video_09.avif","Exercise video 9"],["https://cdn.prod.website-files.com/663e8ac23e061e4b80b016d0/68fc12da49e80530bb0ad06e_product_engage_hep-video_05.avif","Exercise video 5"]]}],"sources":[["Prompt Engage","https://www.prompthealth.com/products/engage"],["RTM glossary","https://www.prompthealth.com/glossary/remote-therapeutic-monitoring-rtm"]]},{"id":"limber","name":"Limber Health","sub":"Hybrid MSK care for rehab clinics: RTM, home exercise, outcomes. Now part of Net Health.","verdict":{"one":"A calm, friendly patient app and a smart forecast idea. Clinician screens are mostly marketing collages.","good":["Session-complete screen is one message and one button","Reminders are set in a plain sentence","Recovery Forecast shows a 90-day path, not one score","7,000+ exercise videos in the library"],"bad":["Real clinician triage and alert screens are not shown","Apps appear small beside large stock photos"]},"look":"","caveat":"Seen at thumbnail size on marketing pages. Check against a demo.","tiles":[{"img":"https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/64b5927ba2568f01c829d222_Limber%20Goals%20(2).webp","title":"Session done: one message, one button","tag":"a","side":"Patient","note":"A short thank-you with a small trophy, then a single Back to Home button.","finding":"Text-heavy hero (Result)."},{"img":"https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/645bf79979413745435e00b7_1.webp","title":"One routine list, one big button","tag":"a","side":"Patient","note":"Today's exercises as a short list with a dark Play button underneath.","finding":"Hero has no focus (Home)."},{"img":"https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/64b592957f2421194d31777b_Limber%20App%20Reminders.webp","title":"Reminder as a sentence","tag":"a","side":"Patient","note":"Pick a time and days; the screen reads it back in plain words.","finding":""},{"img":"https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/6a695cb2ed9d3abef2ec0996_Limber-Mockup-Outcomes-Landing-Page-v2.webp","title":"Score trend with colour zones","tag":"a","side":"Clinician","note":"Outcome scores plotted over coloured bands, beside the patient's phone view.","finding":""},{"img":"https://cdn.prod.website-files.com/62bb127ac22a192063d000cb/6ad8db1690a46321ec94fb62_LimberHealth-PredictedProjectory-PressRelease-03%20(1).png","title":"Recovery Forecast","tag":"a","side":"Clinician","note":"A 90-day expected path per patient instead of one number at one time.","finding":"Static stat cards (Dashboard)."},{"img":"https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/65e5f5ec65a091b957cf2ab7_a164abcd8c9a93a04060efaa5521f660_Limber%20HEP%20Builder.webp","title":"Exercise builder grid","tag":"a","side":"Clinician","note":"Thumbnail grid with filters on the left. Text is small in the marketing image.","finding":""}],"panels":[{"type":"links","title":"How this ties to my findings","rows":[{"f":"Text-heavy hero (Result)","where":"Patient result","what":"Session done is one message and one button","tag":"a"},{"f":"Hero has no focus (Home)","where":"Patient home","what":"Today's list with one big Play button","tag":"a"},{"f":"Static stat cards (Dashboard)","where":"Clinician dashboard","what":"Recovery Forecast shows a 90-day path, not one number","tag":"a"},{"f":"Streak looks plain (Result)","where":"Patient result","what":"A small trophy illustration marks the finished session","tag":"a"}]},{"type":"brand","title":"Brand and UI notes","swatches":[["#2E2466","Deep indigo"],["#5654A9","Mid indigo"],["#BBBFF7","Lavender"],["#EEEFFF","Lavender tint"],["#F8F6F8","Off-white"],["#F2E6E8","Blush"],["#4A4566","Muted ink"],["#202124","Ink"]],"facts":["Type: Bitter (serif) for headings, Rubik for body.","Shape: buttons with 8px corners; lavender buttons with deep indigo text.","Feel: indigo on lavender, soft line illustrations, a calm and human tone.","Take: pair a serif headline with a rounded sans for warmth."],"warn":"Contrast check: indigo text on the lavender button is 7.6:1, which passes AA.","warnOk":true}],"lib":[{"g":"Screens","items":[["https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/62bb127ac22a19a8e1d0016c_How%20We%20work%20Image%20Grid.webp","Start screen and demo"],["https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/62bb127ac22a199767d0012e_placeholder-dark-min.webp","Start screen, lunge"],["https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/6452b8c69c76fd7d21694d3e_Untitled%20design%20(55).webp","Exercise video collage"],["https://cdn.prod.website-files.com/62bb127ac22a191300d000e9/6ace6711c278a0c9f1ec640f_Physiotherapy%20Dumbbell%20Training%20Infographic%20Cutout.webp","Forecast chart"]]}],"sources":[["Limber home","https://www.limberhealth.com/"],["RTM","https://www.limberhealth.com/for-providers/remote-therapeutic-monitoring"],["Home exercise","https://www.limberhealth.com/for-providers/home-exercise-program"],["Recovery Forecast","https://www.limberhealth.com/news/limber-health-launches-recovery-forecast"]]},{"id":"physitrack","video":{"title":"Physitrack RTM Walkthrough","url":"https://www.youtube.com/watch?v=4bW4lWUr7mk","thumb":"https://i.ytimg.com/vi/4bW4lWUr7mk/hqdefault.jpg"},"name":"Physitrack","sub":"Broad rehab platform: 18,000+ exercise videos, patient app (PhysiApp), RTM, motion capture and a new EMR.","verdict":{"one":"A polished patient app with a clear streak. The clinician dashboard is chart-heavy.","good":["Streak screen states the rule in one line","Adherence and pain sit together on the patient's results","Edit one exercise with the video beside the fields"],"bad":["The Completed button is small","Clinician dashboard uses many small charts and tiny labels","No alert queue appears in the public screens"]},"look":"","caveat":"Based on Physitrack's public marketing screens. Check against a demo.","tiles":[{"img":"https://www.physitrack.com/_astro/step-monitor-and-adapt.DckaqodS_Z1P3m71.avif","title":"Counts on top, trends below","tag":"a","side":"Clinician","note":"A row of small counts, then adherence and discomfort charts.","finding":"Static stat cards (Dashboard)."},{"img":"https://www.physitrack.com/_astro/screen-results.DYyzdWND_GpPE1.avif","title":"Adherence and pain together","tag":"a","side":"Patient","note":"Two big numbers over a weekly bar chart.","finding":"Stats lack emphasis (Session entry)."},{"img":"https://www.physitrack.com/_astro/screen-streaks.C5W8LfZI_Z1ImKw2.avif","title":"Streak as the hero","tag":"a","side":"Patient","note":"A big flame, the day count, weekday dots and a plain rule for earning the next day.","finding":"Streak looks plain (Result)."},{"img":"https://www.physitrack.com/_astro/step-build-your-program.CI9-QIXS_5lVwx.avif","title":"Edit one exercise in a popup","tag":"a","side":"Clinician","note":"Video preview beside name, notes, sets, reps and hold.","finding":""},{"img":"https://www.physitrack.com/_astro/screen-exercise.BHHfg62w_giBzs.avif","title":"Small Completed button","tag":"x","side":"Patient","note":"Video, chips and notes are large; the Completed button is small, bottom right.","finding":"Quick check-off is missed (High)."}],"panels":[{"type":"links","title":"How this ties to my findings","rows":[{"f":"Static stat cards (Dashboard)","where":"Clinician dashboard","what":"Counts on top, adherence and discomfort trends below","tag":"a"},{"f":"Stats lack emphasis (Session entry)","where":"Patient results","what":"Two big numbers over a weekly bar chart","tag":"a"},{"f":"Streak looks plain (Result)","where":"Patient home","what":"Big flame, day count, weekday dots and a plain rule","tag":"a"},{"f":"Quick check-off is missed (High)","where":"Patient exercise","what":"Completed button is small, bottom right","tag":"x"},{"f":"Information overload","where":"Clinician dashboard","what":"Many small charts and tiny labels","tag":"x"}]},{"type":"brand","title":"Brand and UI notes","swatches":[["#002A2C","Deep teal"],["#4F53DA","Indigo"],["#A3EFEC","Mint"],["#F7F5F3","Warm white"],["#4A6163","Slate"],["#FFFFFF","White"]],"facts":["Type: Inter throughout.","Shape: indigo pill call-to-action; smaller 7px corners on secondary buttons.","Feel: deep teal with an indigo button, mint highlights and warm off-white pages.","Take: one pill colour for the main action, mint for rewards."],"warn":"Contrast check: white on indigo is 5.9:1 and teal on mint is 11.8:1. Both pass AA.","warnOk":true}],"lib":[{"g":"Screens","items":[["https://www.physitrack.com/_astro/hero-progress.DhKMvfZy_Z2bwiu9.avif","Adherence graph and streak"],["https://www.physitrack.com/_astro/screen-reminders.DmmojEiB_Z1AviAe.avif","Reminder times"],["https://www.physitrack.com/_astro/hero-mobile.1nYiGIKP_ZxmCsb.avif","Program being built"],["https://www.physitrack.com/_astro/builder.BgCqScJC_Z2bXy2I.avif","Builder"],["https://www.physitrack.com/_astro/hub.BstymHJ0_Z1jTGYq.webp","RTM hub"],["https://www.physitrack.com/_astro/for-patients.yFZI9SgI_ZGk5cQ.avif","Motion capture, patient"],["https://www.physitrack.com/_astro/step-camera.C4ng-vth_ZjGhTt.avif","Motion capture, skeleton"],["https://www.physitrack.com/_astro/step-app.BXfIZGpU_Z1kNPwt.avif","Rep counting in app"],["https://www.physitrack.com/_astro/step-clinician.DfC4DLLI_tjyjt.avif","Motion capture, clinician"],["https://www.physitrack.com/_astro/hero.COBfxD0I_1Hdum1.avif","PhysiAssistant"],["https://www.physitrack.com/_astro/patient-mockup.CpDweQcy_ZNDmS.avif","Patient at home"],["https://www.physitrack.com/_astro/cta-devices.BeF6X9R-_Z24QsXD.avif","Laptop and phone"]]}],"sources":[["Physitrack","https://www.physitrack.com/"],["PhysiApp","https://www.physitrack.com/physiapp-patient-experience"],["RTM","https://www.physitrack.com/remote-therapeutic-monitoring-rtm"],["Program builder","https://www.physitrack.com/home-exercise-program-builder"]]},{"id":"force","name":"Force Therapeutics","sub":"Hospital-grade patient engagement for surgery episodes: pathways, remote monitoring, PROMs and analytics.","verdict":{"one":"Rules, risk and outcomes for health systems, with a calm patient task list. Built for surgery more than home exercise.","good":["Alert rules read as plain If / And sentences","Patient tasks use words, not just colour","Check-ins show a clear tick when done"],"bad":["Risk donut uses three similar teals","Focus is surgery pathways and PROMs, not weekly exercise","Only illustrative cards, no full screens"]},"look":"","caveat":"Based on illustrative cards on Force's site, not full screens.","tiles":[{"img":"https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41e79e81604bf8b75901f_Remote%20Monitoring%20Images_Conditional%20Alerts%20and%20Rapid%20Escalation.png","title":"Alert rules in plain If / And","tag":"a","side":"Clinician","note":"Conditions and the resulting change are written as readable rules.","finding":"Unclear consequences (Adherence and alerts)."},{"img":"https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41e79c2af0c81bc6e52bd_Remote%20Monitoring%20Images_Structured%20Digital%20Check-Ins.png","title":"Tasks with words on the pill","tag":"a","side":"Patient","note":"Not Started and Due Today say what they mean; colour is secondary.","finding":"Look-alike status pills (Patients)."},{"img":"https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41d866c418042e0bc66fd_PROMs%20Collection%20Images_Long-Term%20Patient%20Engagement.png","title":"Check-in checklist","tag":"a","side":"Patient","note":"Pain, temperature and range of motion, each with a clear green tick when done.","finding":"Unclear completion states."},{"img":"https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41e7911d2f44d6bedac0e_Remote%20Monitoring%20Images_Remote%20Therapeutic%20Monitoring%20(RTM).png","title":"RTM timer with auto-start","tag":"a","side":"Clinician","note":"Running clock for the month and one switch to start it for all RTM patients.","finding":""},{"img":"https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41e79b86dc24541f8423c_Remote%20Monitoring%20Images_Targeted%20Cohort%20Monitoring.png","title":"Risk donut in three similar teals","tag":"x","side":"Clinician","note":"High, medium and low sit in close shades, with labels outside the ring.","finding":"Look-alike status pills. Active alerts not shown (High)."}],"panels":[{"type":"links","title":"How this ties to my findings","rows":[{"f":"Unclear consequences (Alerts)","where":"Clinician alerts","what":"If / And rules show what changes","tag":"a"},{"f":"Look-alike status pills (Patients)","where":"Patient tasks","what":"Pills carry words: Not Started, Due Today","tag":"a"},{"f":"Look-alike status pills (Patients)","where":"Clinician risk view","what":"Donut uses three similar teals","tag":"x"},{"f":"Unclear completion states","where":"Patient check-ins","what":"Green tick when each item is done","tag":"a"}]},{"type":"brand","title":"Brand and UI notes","swatches":[["#1D7184","Teal"],["#004557","Deep teal"],["#222222","Ink"],["#FFFFFF","White"]],"facts":["Type: Oxygen for headings, Arial for body.","Shape: buttons with 10px corners; teal fill or white with teal text.","Feel: teal and white, product cards floating with soft shadows on a pale blue-grey backdrop, small red dot markers.","Take: soft floating cards make small UI fragments easy to read."],"warn":"Contrast check: white on the teal is 5.6:1, which passes AA. The donut's three teals are the weak point.","warnOk":true}],"lib":[{"g":"Screens","items":[["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41343bdbe63d0ed52aaa5_Postoperative%20Images_Send%20Messages%20and%20Set%20Conditional%20Alerts.png","Message the care team"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41d86422b12c2c9db76a7_PROMs%20Collection%20Images_In-App,%20Email,%20and%20SMS%20Reminders.png","Recovery check-in reminder"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41d86c82b9d607f4d507a_PROMs%20Collection%20Images_CMS-Ready%20Reports.png","CMS-ready reports"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41d86b5a5e6f658b2a269_PROMs%20Collection%20Images_PRO-PM%20Support.png","Survey question"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41d86e0d3ef7858568eb6_PROMs%20Collection%20Images_Automated%20PROMs%20Collection.png","Automated PROMs"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41f15b235ee60073386a9_Analytics%20&%20Reporting%20Images_Executive%20Dashboards.png","Executive dashboards"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41342fe3aa6409ac50afd_Postoperative%20Images_Sustain%20Long-Term%20Patient%20Engagement.png","Long-term engagement"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c413420c6ae296aadffa78_Postoperative%20Images_Standardize%20Patient%20Recovery.png","Standard pathways"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41343213d428cc5bdbd17_Postoperative%20Images_Monitor%20Progress%20Remotely.png","Monitor remotely"],["https://cdn.prod.website-files.com/65e051ecc6c50b11add870c4/69c41343e3af60c3c6534574_Postoperative%20Images_Deliver%20Personalized%20Education.png","Education"]]}],"sources":[["Force Therapeutics","https://www.forcetherapeutics.com/"],["Remote monitoring","https://www.forcetherapeutics.com/remote-monitoring"],["PROMs","https://www.forcetherapeutics.com/proms-collection"]]}],"compare":{"title":"Compare","cols":["Product","Best to adopt","Main thing to avoid","Ties to my findings"],"rows":[["Medbridge","Automatic time log. One big GO. Pain in one tap.","Old-rule billing view. Access code first.","Pain button only on pause (High). Quick check-off is missed (High)."],["Prompt Health","RTM board of four counts. One big check button.","Colour-only dots. No pain control on the exercise screen.","Quick check-off is missed (High). Look-alike status pills."],["Limber Health","Session-done screen: one message, one button. Recovery Forecast.","App shown small beside big photos.","Text-heavy hero. Static stat cards."],["Physitrack","Streak hero with a plain rule. Adherence and pain together.","Small Completed button.","Streak looks plain. Quick check-off is missed (High)."],["Force Therapeutics","If / And alert rules. Task pills with words.","Risk donut in similar teals.","Unclear consequences. Look-alike status pills."]]}}</script>
+<script>
+(function(){
+var ORIG="<!DOCTYPE html>\n"+document.documentElement.outerHTML; /* shell only: content is drawn below */
+var DATA=JSON.parse(document.getElementById("data").textContent);
+var app=document.getElementById("app"),nav=document.getElementById("nav");
+var state={view:"",tab:"all",editing:false,dirty:false};
+
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+function getp(path){var o=DATA,p=path.split(".");for(var i=0;i<p.length;i++)o=o[p[i]];return o;}
+function setp(path,v){var o=DATA,p=path.split(".");for(var i=0;i<p.length-1;i++)o=o[p[i]];o[p[p.length-1]]=v;state.dirty=true;}
+function ed(node,path){ /* make a node editable and bound to a data path */
+  node.setAttribute("data-path",path);
+  if(state.editing){
+    try{node.contentEditable="plaintext-only";}catch(err){node.contentEditable="true";}
+    if(node.contentEditable!=="plaintext-only")node.contentEditable="true";
+    node.addEventListener("input",function(){setp(path,node.textContent);});
+    node.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();}});
+  }
+  return node;
+}
+function T(tag,cls,path){var n=el(tag,cls,getp(path));return ed(n,path);}
+
+/* ---------- nav ---------- */
+function buildNav(){
+  nav.textContent="";
+  DATA.products.forEach(function(p){var b=el("button","",p.name);b.dataset.id=p.id;b.onclick=function(){go(p.id);};nav.appendChild(b);});
+  var c=el("button","","Compare");c.dataset.id="compare";c.onclick=function(){go("compare");};nav.appendChild(c);
+}
+function markNav(){[].forEach.call(nav.children,function(b){if(b.dataset.id===state.view)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  var cur=nav.querySelector('[aria-current="page"]');if(cur&&cur.scrollIntoView)cur.scrollIntoView({inline:"center",block:"nearest"});}
+function go(id){state.view=id;state.tab="all";try{history.replaceState(null,"","#"+id);}catch(e){location.hash=id;}render();window.scrollTo(0,0);}
+
+/* ---------- images ---------- */
+function blocked(box){box.textContent="Image blocked here. Save the file and open it in Chrome or Safari.";box.className="msg";}
+function mkimg(src,alt,box,lazy){var i=new Image();i.referrerPolicy="no-referrer";i.alt=alt;i.tabIndex=0;if(lazy)i.loading="lazy";i.decoding="async";i.onerror=function(){blocked(box);};i.src=src;i.dataset.full=src;return i;}
+
+/* ---------- product view ---------- */
+function findingNode(path,str,onRemove){
+  var m=el("div","mine");m.appendChild(el("b","","My finding: "));
+  var span=el("span");
+  if(state.editing){span.textContent=str;ed(span,path);}
+  else{str.split(/(\(High\))/).forEach(function(p){if(p==="(High)")span.appendChild(el("span","hi","High"));else span.appendChild(document.createTextNode(p));});}
+  m.appendChild(span);
+  if(state.editing&&onRemove){var x=el("button","mini","Remove label");x.onclick=onRemove;m.appendChild(x);}
+  return m;
+}
+function drawTile(p,pi,t,ti){
+  var base="products."+pi+".tiles."+ti;
+  var f=el("figure","tile "+t.tag);f.dataset.tag=t.tag;
+  var im=el("div","im");
+  if(t.kind==="sms"){
+    var s=el("div","sms");t.thread.forEach(function(b,bi){var bb=el("div","b "+b[0],b[1]);ed(bb,base+".thread."+bi+".1");s.appendChild(bb);});im.appendChild(s);
+  }else if(t.kind==="summary"){
+    var s2=el("div","sum");t.lines.forEach(function(l,li){s2.appendChild(ed(el("div","",l),base+".lines."+li));});im.appendChild(s2);
+  }else if(t.kind==="note"){
+    im.appendChild(ed(el("div","big",t.text),base+".text"));
+  }else{
+    var img=mkimg(t.img,t.title,im,false);
+    if(t.crop){var c=el("div","crop");c.style.aspectRatio=String(t.crop.ar);img.style.width=(100/t.crop.w)+"%";img.style.left=(-t.crop.x/t.crop.w*100)+"%";c.appendChild(img);im.appendChild(c);}
+    else{img.className="full";im.appendChild(img);}
+  }
+  f.appendChild(im);
+  var cap=el("figcaption","cap"),r=el("div","row");
+  var chip=el("span","chip "+t.tag,t.tag==="a"?"Adopt":"Avoid");
+  if(state.editing){chip.setAttribute("data-tagtoggle","1");chip.title="Tap to flip";chip.onclick=function(){t.tag=t.tag==="a"?"x":"a";state.dirty=true;render(true);};}
+  r.appendChild(chip);r.appendChild(el("span","side",t.side));cap.appendChild(r);
+  cap.appendChild(T("div","t",base+".title"));
+  cap.appendChild(T("div","note",base+".note"));
+  if(t.finding){cap.appendChild(findingNode(base+".finding",t.finding,function(){t.finding="";state.dirty=true;render(true);}));}
+  else if(state.editing){var ab=el("button","mini add","+ Add finding label");ab.onclick=function(){t.finding="New finding.";state.dirty=true;render(true);};cap.appendChild(ab);}
+  if(t.kind==="sms"||t.kind==="summary")cap.appendChild(el("div","illus","Redrawn illustration, not a screenshot."));
+  f.appendChild(cap);
+  var rm=el("button","rm","Remove");rm.onclick=function(){if(confirm("Remove this tile?")){p.tiles.splice(ti,1);state.dirty=true;render(true);}};f.appendChild(rm);
+  return f;
+}
+function drawProduct(pi){
+  var p=DATA.products[pi],base="products."+pi;
+  var frag=document.createDocumentFragment();
+  var hd=el("header","top"),w=el("div","wrap");
+  w.appendChild(el("div","eyebrow","Competitor teardown"));
+  w.appendChild(T("h1","",base+".name"));
+  w.appendChild(T("p","sub",base+".sub"));
+  hd.appendChild(w);frag.appendChild(hd);
+  var main=el("div","wrap");
+  var v=el("section","verdict");v.setAttribute("aria-label","Overall verdict");
+  v.appendChild(T("p","one",base+".verdict.one"));
+  var g=el("div","vgrid");
+  [["g","Good","good"],["b","Bad","bad"]].forEach(function(c){
+    var col=el("div","vcol "+c[0]);col.appendChild(el("h2","",c[1]));var ul=el("ul");
+    p.verdict[c[2]].forEach(function(x,i){var li=el("li","",x);ed(li,base+".verdict."+c[2]+"."+i);ul.appendChild(li);});
+    col.appendChild(ul);g.appendChild(col);});
+  v.appendChild(g);
+  v.appendChild(T("p","caveat",base+".caveat"));
+  main.appendChild(v);
+  if(p.video){
+    var vd=el("a","video");vd.href=p.video.url;vd.target="_blank";vd.rel="noopener";
+    var th=el("span","vthumb");th.appendChild(mkimg(p.video.thumb,"",th,false));vd.appendChild(th);
+    var tx=el("span","vtext");tx.appendChild(el("b","",p.video.title));tx.appendChild(el("span","","Watch on YouTube \u2197"));vd.appendChild(tx);
+    main.appendChild(vd);
+  }
+  var tabs=el("div","tabs");tabs.setAttribute("role","group");tabs.setAttribute("aria-label","Filter screens");
+  [["all","All"],["a","Adopt"],["x","Avoid"]].forEach(function(t){var b=el("button","tab",t[1]);b.setAttribute("aria-pressed",state.tab===t[0]?"true":"false");
+    b.onclick=function(){state.tab=t[0];[].forEach.call(tabs.children,function(o){o.setAttribute("aria-pressed",o===b?"true":"false");});
+      [].forEach.call(grid.children,function(c){c.classList.toggle("hide",!(t[0]==="all"||c.dataset.tag===t[0]));});};tabs.appendChild(b);});
+  main.appendChild(tabs);
+  var grid=el("div","grid");
+  p.tiles.forEach(function(t,ti){var f=drawTile(p,pi,t,ti);if(!(state.tab==="all"||t.tag===state.tab))f.classList.add("hide");grid.appendChild(f);});
+  main.appendChild(grid);
+  if(p.panels&&p.panels.length){
+    var two=el("div","two");
+    p.panels.forEach(function(pn,qi){
+      var pb=base+".panels."+qi;var sec=el("section","panel");sec.appendChild(T("h2","",pb+".title"));
+      if(pn.type==="links"){var ul=el("ul","links");pn.rows.forEach(function(r,ri){var li=el("li"),rp=pb+".rows."+ri;
+        var f=el("div","f");f.appendChild(ed(el("span","",r.f),rp+".f"));f.appendChild(ed(el("small","",r.where),rp+".where"));li.appendChild(f);
+        var rr=el("div","r");if(r.tag)rr.appendChild(el("span","chip "+r.tag,r.tag==="a"?"Adopt":"Avoid"));rr.appendChild(ed(el("div","note",r.what),rp+".what"));
+          var rx=el("button","mini","Remove row");rx.onclick=function(){pn.rows.splice(ri,1);state.dirty=true;render(true);};rr.appendChild(rx);
+          li.appendChild(rr);ul.appendChild(li);});sec.appendChild(ul);}
+      if(pn.type==="brand"){if(pn.swatches&&pn.swatches.length){var sw=el("div","sw");pn.swatches.forEach(function(c){var d=el("div"),i=el("i");i.style.background=c[0];d.appendChild(i);d.appendChild(el("span","",c[1]+" "+c[0]));sw.appendChild(d);});sec.appendChild(sw);}
+        var ul2=el("ul","facts");pn.facts.forEach(function(x,i){ul2.appendChild(ed(el("li","",x),pb+".facts."+i));});sec.appendChild(ul2);
+        if(pn.warn||state.editing)sec.appendChild(ed(el("div","warn"+(pn.warnOk?" ok":""),pn.warn),pb+".warn"));}
+      two.appendChild(sec);});
+    main.appendChild(two);
+  }
+  if(p.lib&&p.lib.length){
+    var det=el("details","lib");det.appendChild(el("summary","","Full screen library"));
+    var holder=el("div");det.appendChild(holder);var built=false;
+    det.addEventListener("toggle",function(){if(!det.open||built)return;built=true;
+      p.lib.forEach(function(gr){if(p.lib.length>1||gr.g!=="All screens")holder.appendChild(el("h3","",gr.g));
+        var th=el("div","thumbs");holder.appendChild(th);
+        gr.items.forEach(function(it){var d=el("figure","th");d.appendChild(mkimg(it[0],it[1],d,true));d.appendChild(el("span","",it[1]));th.appendChild(d);});});});
+    main.appendChild(det);
+  }
+  var ft=el("div","foot");ft.appendChild(document.createTextNode("Sources: "));
+  p.sources.forEach(function(s){var a=el("a","",s[0]);a.href=s[1];a.target="_blank";a.rel="noopener";ft.appendChild(a);});
+  main.appendChild(ft);frag.appendChild(main);return frag;
+}
+function drawCompare(){
+  var frag=document.createDocumentFragment();
+  var hd=el("header","top"),w=el("div","wrap");
+  w.appendChild(el("div","eyebrow","Across all products"));w.appendChild(el("h1","","Compare"));
+  w.appendChild(el("p","sub","One row per product: what to borrow, what to skip, and which of my findings it ties to."));hd.appendChild(w);frag.appendChild(hd);
+  var main=el("div","wrap"),c=el("div","cmp"),h=el("div","hd");
+  DATA.compare.cols.forEach(function(x){h.appendChild(el("div","",x));});c.appendChild(h);
+  DATA.compare.rows.forEach(function(r,ri){var row=el("div","rw");
+    var cls=["n","ad","av","ti"];
+    r.forEach(function(x,ci){var cell=el("div",cls[ci]);if(ci>0)cell.appendChild(el("span","lab",DATA.compare.cols[ci]));
+      var tx=el("span","",x);ed(tx,"compare.rows."+ri+"."+ci);cell.appendChild(tx);row.appendChild(cell);});
+    c.appendChild(row);});
+  main.appendChild(c);
+  main.appendChild(el("div","foot","First-pass opinions from public marketing screens. Check against live demos."));
+  frag.appendChild(main);return frag;
+}
+function render(keepScroll){
+  var y=window.scrollY;
+  app.textContent="";
+  if(state.view==="compare")app.appendChild(drawCompare());
+  else{var pi=DATA.products.findIndex(function(p){return p.id===state.view;});if(pi<0){pi=0;state.view=DATA.products[0].id;}app.appendChild(drawProduct(pi));}
+  markNav();
+  if(keepScroll)window.scrollTo(0,y);
+}
+
+/* ---------- edit and download ---------- */
+document.getElementById("edit").onclick=function(){
+  state.editing=!state.editing;this.setAttribute("aria-pressed",state.editing?"true":"false");this.textContent=state.editing?"Done":"Edit";
+  document.body.classList.toggle("editing",state.editing);render(true);
+};
+document.getElementById("dl").onclick=function(){
+  if(state.editing){ /* leave edit mode so nothing half-typed is lost */
+    document.getElementById("edit").click();
+  }
+  var json=JSON.stringify(DATA).replace(/</g,"\\u003c");
+  var out=ORIG.replace(/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/,function(m,a,b){return a+json+b;});
+  var blob=new Blob([out],{type:"text/html"});var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="rtm-competitor-research.html";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);state.dirty=false;
+};
+window.addEventListener("beforeunload",function(e){if(state.dirty){e.preventDefault();e.returnValue="";}});
+
+/* ---------- lightbox ---------- */
+var lb=document.getElementById("lb"),lbi=lb.querySelector("img");
+function openLb(img){lbi.src=img.dataset.full||img.src;lbi.alt=img.alt;lb.classList.add("on");}
+document.addEventListener("click",function(e){
+  var i=e.target.closest&&e.target.closest(".tile img, .th img");
+  if(lb.classList.contains("on")){lb.classList.remove("on");return;}
+  if(i&&!state.editing)openLb(i);
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape")lb.classList.remove("on");
+  if(e.key==="Enter"&&!state.editing&&document.activeElement&&document.activeElement.matches&&document.activeElement.matches(".tile img, .th img"))openLb(document.activeElement);
+});
+
+/* ---------- start ---------- */
+buildNav();
+var h=(location.hash||"").replace("#","");
+state.view=(h==="compare"||DATA.products.some(function(p){return p.id===h;}))?h:DATA.products[0].id;
+window.addEventListener("hashchange",function(){var x=(location.hash||"").replace("#","");if(x&&x!==state.view&&(x==="compare"||DATA.products.some(function(p){return p.id===x;}))){state.view=x;state.tab="all";render();}});
+render();
+})();
+</script></body></html>

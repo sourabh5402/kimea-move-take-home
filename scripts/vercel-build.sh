@@ -4,6 +4,7 @@
 #   /contrast/  dashboard, AA contrast       lib/main.dart  --dart-define=AA=true
 #   /patient/   patient phone app            lib/main_phone.dart
 #   /presentation  design walkthrough        presentation/
+#   /research      competitor research       research/
 set -euo pipefail
 FLUTTER_VERSION=3.50.1
 FLUTTER_HOME="${FLUTTER_HOME:-$HOME/flutter}"
@@ -32,4 +33,6 @@ cp -R build/out_patient/. public/patient/
 cp -R presentation public/presentation
 sed -i.bak 's|<meta charset="utf-8">|&<base href="/presentation/">|' public/presentation/index.html
 rm public/presentation/index.html.bak
-echo "Built: / /contrast/ /patient/ /presentation"
+# /research  single self-contained page
+cp -R research public/research
+echo "Built: / /contrast/ /patient/ /presentation /research"
